@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Redactly",
+  "version": "0.1.0",
+  "description": "Capture, detect, and redact sensitive information locally.",
+  "permissions": ["activeTab", "storage", "tabs", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "src/popup/index.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

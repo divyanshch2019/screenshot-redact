@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upgrade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script> window.FontAwesomeConfig = { autoReplaceSvg: 'nest'};</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        ::-webkit-scrollbar { display: none;}
+        .transition-all { transition: all 150ms ease-in-out; }
+        .modal-enter { opacity: 0; transform: scale(0.98) translateY(-10px); }
+        .modal-enter-active { opacity: 1; transform: scale(1) translateY(0); }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'light-bg': '#F9FAFB',
+                        'light-surface': '#FFFFFF',
+                        'light-border': '#E5E7EB',
+                        'light-text-primary': '#111827',
+                        'light-text-secondary': '#6B7280',
+                        'light-accent': '#10B981',
+                        'dark-bg': '#0F172A',
+                        'dark-surface': '#1E293B',
+                        'dark-border': '#334155',
+                        'dark-text-primary': '#F1F5F9',
+                        'dark-text-secondary': '#94A3B8',
+                        'dark-accent': '#34D399',
+                    },
+                    spacing: {
+                        '2': '8px',
+                        '4': '16px',
+                        '6': '24px',
+                        '8': '32px',
+                        '12': '48px',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-inter bg-light-bg dark:bg-dark-bg transition-all min-h-screen flex items-center justify-center p-4">
+
+    <!-- Light Mode Modal -->
+    <div id="lightModal" class="fixed inset-0 bg-white bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-light-surface border border-light-border rounded-xl shadow-lg max-w-sm w-full mx-4 p-8 modal-enter modal-enter-active transition-all relative">
+            <button class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-all text-light-text-secondary hover:text-light-text-primary">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+            
+            <div class="text-center">
+                <div class="mb-6">
+                    <h2 class="text-xl font-semibold text-light-text-primary mb-2">Upgrade to Redactly Pro</h2>
+                    <div class="text-2xl font-semibold text-light-accent mb-4">$4.99</div>
+                    <p class="text-sm text-light-text-secondary">one-time unlock</p>
+                </div>
+
+                <div class="space-y-3 mb-8 text-left">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-1 h-1 bg-light-accent rounded-full"></div>
+                        <span class="text-sm text-light-text-primary">Unlimited redactions</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-1 h-1 bg-light-accent rounded-full"></div>
+                        <span class="text-sm text-light-text-primary">SSN detection</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-1 h-1 bg-light-accent rounded-full"></div>
+                        <span class="text-sm text-light-text-primary">Advanced token detection</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button class="w-full bg-light-accent hover:bg-emerald-600 text-white font-medium py-3 px-6 rounded-lg transition-all hover:scale-[1.02]">
+                        Unlock Pro
+                    </button>
+                    <button class="w-full bg-transparent hover:bg-gray-50 text-light-text-secondary font-medium py-3 px-6 rounded-lg border border-light-border transition-all">
+                        Not Now
+                    </button>
+                    <button class="text-sm text-light-accent hover:text-emerald-600 transition-all">
+                        Restore Purchase
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dark Mode Modal -->
+    <div id="darkModal" class="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-dark-surface border border-dark-border rounded-xl shadow-2xl max-w-sm w-full mx-4 p-8 modal-enter modal-enter-active transition-all relative">
+            <button class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-700 transition-all text-dark-text-secondary hover:text-dark-text-primary">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+            
+            <div class="text-center">
+                <div class="mb-6">
+                    <h2 class="text-xl font-semibold text-dark-text-primary mb-2">Upgrade to Redactly Pro</h2>
+                    <div class="text-2xl font-semibold text-dark-accent mb-4">$4.99</div>
+                    <p class="text-sm text-dark-text-secondary">one-time unlock</p>
+                </div>
+
+                <div class="space-y-3 mb-8 text-left">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-1 h-1 bg-dark-accent rounded-full"></div>
+                        <span class="text-sm text-dark-text-primary">Unlimited redactions</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-1 h-1 bg-dark-accent rounded-full"></div>
+                        <span class="text-sm text-dark-text-primary">SSN detection</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-1 h-1 bg-dark-accent rounded-full"></div>
+                        <span class="text-sm text-dark-text-primary">Advanced token detection</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button class="w-full bg-dark-accent hover:bg-emerald-400 text-gray-900 font-medium py-3 px-6 rounded-lg transition-all hover:scale-[1.02]">
+                        Unlock Pro
+                    </button>
+                    <button class="w-full bg-transparent hover:bg-slate-700 text-dark-text-secondary font-medium py-3 px-6 rounded-lg border border-dark-border transition-all">
+                        Not Now
+                    </button>
+                    <button class="text-sm text-dark-accent hover:text-emerald-400 transition-all">
+                        Restore Purchase
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toggle Button for Demo -->
+    <button id="themeToggle" class="fixed top-4 right-4 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-lg p-3 shadow-sm hover:shadow-md transition-all">
+        <i class="fas fa-moon text-light-text-secondary dark:text-dark-text-secondary"></i>
+    </button>
+
+    <script>
+        const lightModal = document.getElementById('lightModal');
+        const darkModal = document.getElementById('darkModal');
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+        
+        let isDark = false;
+
+        themeToggle.addEventListener('click', function() {
+            isDark = !isDark;
+            
+            if (isDark) {
+                body.classList.add('dark');
+                lightModal.classList.add('hidden');
+                darkModal.classList.remove('hidden');
+                themeToggle.innerHTML = '<i class="fas fa-sun text-dark-text-secondary"></i>';
+            } else {
+                body.classList.remove('dark');
+                darkModal.classList.add('hidden');
+                lightModal.classList.remove('hidden');
+                themeToggle.innerHTML = '<i class="fas fa-moon text-light-text-secondary"></i>';
+            }
+        });
+
+        // Close modal when clicking outside or close button
+        [lightModal, darkModal].forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal || e.target.closest('.fa-times')) {
+                    console.log('Modal would close');
+                }
+            });
+        });
+
+        // Button interactions
+        document.addEventListener('click', function(e) {
+            if (e.target.textContent === 'Unlock Pro') {
+                console.log('Unlock Pro clicked');
+            } else if (e.target.textContent === 'Not Now') {
+                console.log('Not Now clicked');
+            } else if (e.target.textContent === 'Restore Purchase') {
+                console.log('Restore Purchase clicked');
+            }
+        });
+    </script>
+
+</body>
+</html>

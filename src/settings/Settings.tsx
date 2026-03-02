@@ -1,0 +1,176 @@
+import { useState, useEffect } from 'react'
+import { useUIState } from '../state/uiState'
+import type { RedactionStyle } from '../state/uiState'
+import { DEFAULT_DETECTION_ENABLED } from '../core/detection'
+import type { DetectionType, DetectionEnabled } from '../core/detection'
+
+const THEME_OPTIONS = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const
+
+const DETECTION_FIELDS: Array<{ key: DetectionType; label: string; premium: boolean }> = [
+  { key: 'email', label: 'Emails', premium: false },
+  { key: 'phone', label: 'Phone Numbers', premium: false },
+  { key: 'credit_card', label: 'Credit Cards', premium: false },
+  { key: 'ssn', label: 'SSN', premium: true },
+  { key: 'api_key', label: 'API Keys', premium: true },
+  { key: 'jwt', label: 'JWT Tokens', premium: true },
+]
+
+export function Settings() {
+  const theme = useUIState((s) => s.theme)
+  const setTheme = useUIState((s) => s.setTheme)
+  const redactionStyle = useUIState((s) => s.redactionStyle)
+  const setRedactionStyle = useUIState((s) => s.setRedactionStyle)
+  const blurOpacity = useUIState((s) => s.blurOpacity)
+  const setBlurOpacity = useUIState((s) => s.setBlurOpacity)
+  const [detectionEnabled, setDetectionEnabled] = useState<DetectionEnabled>(DEFAULT_DETECTION_ENABLED)
+
+  // Apply theme to this page
+  useEffect(() => {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    const isDark = theme === 'dark' || (theme === 'auto' && prefersDark)
+    document.documentElement.classList.toggle('dark', isDark)
+  }, [theme])
+
+  // Load persisted settings on mount
+  useEffect(() => {
+    chrome.storage.local
+      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled'])
+      .then((data) => {
+        const t = data['theme'] as 'auto' | 'light' | 'dark' | undefined
+        if (t === 'auto' || t === 'light' || t === 'dark') setTheme(t)
+        const rs = data['redactionStyle'] as RedactionStyle | undefined
+        if (rs === 'blackout' || rs === 'blur') setRedactionStyle(rs)
+        const bo = data['blurOpacity']
+        if (typeof bo === 'number') setBlurOpacity(bo)
+        const de = data['detectionEnabled'] as Partial<DetectionEnabled> | undefined
+        if (de && typeof de === 'object') {
+          setDetectionEnabled({ ...DEFAULT_DETECTION_ENABLED, ...de })
+        }
+      })
+  }, [])
+
+  function handleTheme(val: 'auto' | 'light' | 'dark') {
+    setTheme(val)
+    chrome.storage.local.set({ theme: val })
+  }
+
+  function handleStyle(val: RedactionStyle) {
+    setRedactionStyle(val)
+    chrome.storage.local.set({ redactionStyle: val })
+  }
+
+  function handleBlurOpacity(val: number) {
+    setBlurOpacity(val)
+    chrome.storage.local.set({ blurOpacity: val })
+  }
+
+  function handleDetectionToggle(key: DetectionType) {
+    const updated = { ...detectionEnabled, [key]: !detectionEnabled[key] }
+    setDetectionEnabled(updated)
+    chrome.storage.local.set({ detectionEnabled: updated })
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-[#0F172A] py-10">
+      <div className="mx-auto max-w-md px-4 space-y-6">
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">Settings</h1>
+
+        {/* Theme */}
+        <section className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wide mb-4">
+            Theme
+          </h2>
+          <div className="flex gap-2">
+            {THEME_OPTIONS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-all duration-150
+                  ${theme === value
+                    ? 'bg-emerald-500 border-emerald-500 text-white dark:bg-emerald-400 dark:border-emerald-400 dark:text-slate-900'
+                    : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
+                  }`}
+                onClick={() => handleTheme(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Redaction Style */}
+        <section className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wide mb-4">
+            Redaction Style
+          </h2>
+          <div className="flex gap-2">
+            {(['blackout', 'blur'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-all duration-150
+                  ${redactionStyle === s
+                    ? 'bg-emerald-500 border-emerald-500 text-white dark:bg-emerald-400 dark:border-emerald-400 dark:text-slate-900'
+                    : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
+                  }`}
+                onClick={() => handleStyle(s)}
+              >
+                {s.charAt(0).toUpperCase() + s.slice(1)}
+              </button>
+            ))}
+          </div>
+          {redactionStyle === 'blur' && (
+            <div className="mt-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-gray-700 dark:text-slate-300">Blur Opacity</span>
+                <span className="text-sm text-gray-500 dark:text-slate-400">{Math.round(blurOpacity * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={blurOpacity}
+                onChange={(e) => handleBlurOpacity(Number(e.target.value))}
+                className="w-full accent-emerald-500"
+              />
+            </div>
+          )}
+        </section>
+
+        {/* Detection Types */}
+        <section className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wide mb-4">
+            Detection Types
+          </h2>
+          <div className="space-y-3">
+            {DETECTION_FIELDS.map(({ key, label, premium }) => (
+              <label
+                key={key}
+                className={`flex items-center gap-3 ${premium ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={detectionEnabled[key]}
+                  disabled={premium}
+                  onChange={() => handleDetectionToggle(key)}
+                  className="w-4 h-4 accent-emerald-500"
+                />
+                <span className="text-sm text-gray-900 dark:text-slate-100 flex items-center gap-2">
+                  {label}
+                  {premium && (
+                    <span className="text-xs text-gray-400 dark:text-slate-500">Pro</span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}

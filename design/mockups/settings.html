@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script>
+        window.FontAwesomeConfig = {
+          autoReplaceSvg: 'nest'
+        };
+      </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { display: none; }
+        body { margin: 0; padding: 0; }
+        .theme-transition { transition: all 200ms ease-in-out; }
+        input[type="radio"]:checked + label { color: #10B981; }
+        input[type="radio"]:checked + label::before { border-color: #10B981; background-color: #10B981; }
+        .dark input[type="radio"]:checked + label { color: #34D399; }
+        .dark input[type="radio"]:checked + label::before { border-color: #34D399; background-color: #34D399; }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'light-bg': '#F9FAFB',
+                        'light-surface': '#FFFFFF',
+                        'light-border': '#E5E7EB',
+                        'light-text-primary': '#111827',
+                        'light-text-secondary': '#6B7280',
+                        'light-accent': '#10B981',
+                        'dark-bg': '#0F172A',
+                        'dark-surface': '#1E293B',
+                        'dark-border': '#334155',
+                        'dark-text-primary': '#F1F5F9',
+                        'dark-text-secondary': '#94A3B8',
+                        'dark-accent': '#34D399'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-light-bg dark:bg-dark-bg theme-transition min-h-screen">
+    <div id="header" class="bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border theme-transition">
+        <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-light-accent dark:bg-dark-accent rounded-lg flex items-center justify-center">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M9 9h6v6H9z"/>
+                    </svg>
+                </div>
+                <span class="text-base font-semibold text-light-text-primary dark:text-dark-text-primary">Redactly</span>
+            </div>
+            <button id="theme-toggle-btn" class="w-9 h-9 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border flex items-center justify-center hover:scale-[1.02] theme-transition">
+                <svg id="theme-icon-light" class="w-5 h-5 text-light-text-primary dark:text-dark-text-primary hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/>
+                </svg>
+                <svg id="theme-icon-dark" class="w-5 h-5 text-light-text-primary dark:text-dark-text-primary block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="settings-container" class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12 md:py-16">
+        <div id="settings-header" class="mb-8">
+            <h1 class="text-2xl sm:text-[28px] font-semibold text-light-text-primary dark:text-dark-text-primary mb-2">Settings</h1>
+            <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Customize your Redactly experience</p>
+        </div>
+
+        <div id="settings-sections" class="space-y-4">
+            <div id="theme-section" class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-6 theme-transition">
+                <h2 class="text-lg sm:text-xl font-semibold text-light-text-primary dark:text-dark-text-primary mb-4">Theme</h2>
+                <div class="space-y-3">
+                    <div class="flex items-center">
+                        <input type="radio" id="theme-auto" name="theme" value="auto" class="peer sr-only" checked>
+                        <label for="theme-auto" class="flex items-center cursor-pointer text-sm text-light-text-primary dark:text-dark-text-primary theme-transition relative pl-8 before:content-[''] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-5 before:h-5 before:rounded-full before:border before:border-light-border dark:before:border-dark-border before:transition-all before:duration-200">
+                            Auto
+                        </label>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="radio" id="theme-light" name="theme" value="light" class="peer sr-only">
+                        <label for="theme-light" class="flex items-center cursor-pointer text-sm text-light-text-primary dark:text-dark-text-primary theme-transition relative pl-8 before:content-[''] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-5 before:h-5 before:rounded-full before:border before:border-light-border dark:before:border-dark-border before:transition-all before:duration-200">
+                            Light
+                        </label>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="radio" id="theme-dark" name="theme" value="dark" class="peer sr-only">
+                        <label for="theme-dark" class="flex items-center cursor-pointer text-sm text-light-text-primary dark:text-dark-text-primary theme-transition relative pl-8 before:content-[''] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-5 before:h-5 before:rounded-full before:border before:border-light-border dark:before:border-dark-border before:transition-all before:duration-200">
+                            Dark
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="premium-section" class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-6 theme-transition">
+                <h2 class="text-lg sm:text-xl font-semibold text-light-text-primary dark:text-dark-text-primary mb-4">Premium</h2>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <p class="text-sm font-medium text-light-text-primary dark:text-dark-text-primary mb-1">Status</p>
+                        <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Free</p>
+                    </div>
+                    <button id="restore-purchase-btn" class="px-6 py-2.5 bg-light-accent dark:bg-dark-accent text-white text-sm font-medium rounded-lg hover:scale-[1.02] theme-transition w-full sm:w-auto">
+                        Restore Purchase
+                    </button>
+                </div>
+            </div>
+
+            <div id="privacy-section" class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-6 theme-transition">
+                <h2 class="text-lg sm:text-xl font-semibold text-light-text-primary dark:text-dark-text-primary mb-4">Privacy</h2>
+                <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary leading-relaxed">
+                    All processing happens locally. No screenshots are uploaded.
+                </p>
+            </div>
+
+            <div id="about-section" class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-6 theme-transition">
+                <h2 class="text-lg sm:text-xl font-semibold text-light-text-primary dark:text-dark-text-primary mb-4">About</h2>
+                <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Version 1.2.4</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('load', function() {
+            const themeRadios = document.querySelectorAll('input[name="theme"]');
+            const htmlElement = document.documentElement;
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+
+            function applyTheme(theme) {
+                if (theme === 'dark') {
+                    htmlElement.classList.add('dark');
+                } else if (theme === 'light') {
+                    htmlElement.classList.remove('dark');
+                } else {
+                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    if (prefersDark) {
+                        htmlElement.classList.add('dark');
+                    } else {
+                        htmlElement.classList.remove('dark');
+                    }
+                }
+            }
+
+            themeRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.checked) {
+                        applyTheme(this.value);
+                        localStorage.setItem('redactly-theme', this.value);
+                    }
+                });
+            });
+
+            const savedTheme = localStorage.getItem('redactly-theme') || 'auto';
+            document.getElementById('theme-' + savedTheme).checked = true;
+            applyTheme(savedTheme);
+
+            themeToggleBtn.addEventListener('click', function() {
+                const currentTheme = localStorage.getItem('redactly-theme') || 'auto';
+                let newTheme;
+                if (currentTheme === 'auto' || currentTheme === 'light') {
+                    newTheme = 'dark';
+                } else {
+                    newTheme = 'light';
+                }
+                document.getElementById('theme-' + newTheme).checked = true;
+                applyTheme(newTheme);
+                localStorage.setItem('redactly-theme', newTheme);
+            });
+
+            const restoreBtn = document.getElementById('restore-purchase-btn');
+            restoreBtn.addEventListener('click', function() {
+                this.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>';
+                setTimeout(() => {
+                    this.innerHTML = 'Restore Purchase';
+                }, 1500);
+            });
+        });
+    </script>
+</body>
+</html>
