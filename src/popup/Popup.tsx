@@ -1,13 +1,8 @@
 import { useState, useEffect } from 'react'
 
 type UsageInfo =
-  | { kind: 'dev' }
   | { kind: 'premium' }
   | { kind: 'free'; count: number; limit: number }
-
-type DebugMode = 'auto' | 'dev' | 'free' | 'premium'
-
-const isDevEnv = !chrome.runtime.getManifest().update_url
 
 // Inline SVGs — no icon library dependency
 
@@ -55,50 +50,28 @@ function CrownIcon() {
   )
 }
 
-function resolveUsage(dm: DebugMode, data: Record<string, unknown>): UsageInfo {
-  const effective = dm !== 'auto' ? dm : isDevEnv ? 'dev' : data['isPremium'] === true ? 'premium' : 'free'
-  if (effective === 'dev') return { kind: 'dev' }
-  if (effective === 'premium') return { kind: 'premium' }
-  const today = new Date().toISOString().slice(0, 10)
-  const count =
-    data['lastUsageDate'] === today
-      ? typeof data['usageCount'] === 'number'
-        ? data['usageCount']
-        : 0
-      : 0
-  const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 3
-  return { kind: 'free', count, limit }
-}
-
-const STORAGE_KEYS = ['usageCount', 'lastUsageDate', 'isPremium', 'dailyLimit', '__debugForceMode']
-
 export function Popup() {
   const [usage, setUsage] = useState<UsageInfo | null>(null)
-  const [debugMode, setDebugMode] = useState<DebugMode>('auto')
 
   useEffect(() => {
-    chrome.storage.local.get(STORAGE_KEYS).then((data) => {
-      const raw = data['__debugForceMode'] as unknown
-      const dm: DebugMode =
-        raw === 'dev' || raw === 'free' || raw === 'premium' ? raw : 'auto'
-      setDebugMode(dm)
-      setUsage(resolveUsage(dm, data))
-    })
-  }, [])
-
-  function handleDebugChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const val = e.target.value as DebugMode
-    setDebugMode(val)
-    const store =
-      val === 'auto'
-        ? chrome.storage.local.remove('__debugForceMode')
-        : chrome.storage.local.set({ __debugForceMode: val })
-    store.then(() => {
-      chrome.storage.local.get(STORAGE_KEYS).then((data) => {
-        setUsage(resolveUsage(val, data))
+    chrome.storage.local
+      .get(['isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit'])
+      .then((data) => {
+        if (data['isPremium'] === true) {
+          setUsage({ kind: 'premium' })
+          return
+        }
+        const today = new Date().toISOString().slice(0, 10)
+        const count =
+          data['lastUsageDate'] === today
+            ? typeof data['usageCount'] === 'number'
+              ? data['usageCount']
+              : 0
+            : 0
+        const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 3
+        setUsage({ kind: 'free', count, limit })
       })
-    })
-  }
+  }, [])
 
   return (
     <div className="w-[360px] font-sans bg-white dark:bg-slate-800">
@@ -129,11 +102,9 @@ export function Popup() {
         <p className="text-center text-sm font-medium text-gray-900 dark:text-slate-100">
           {usage === null
             ? '\u00a0'
-            : usage.kind === 'dev'
-              ? 'Dev Mode'
-              : usage.kind === 'premium'
-                ? 'Unlimited (Pro)'
-                : `Free today: ${usage.count} / ${usage.limit}`}
+            : usage.kind === 'premium'
+              ? 'Unlimited (Pro)'
+              : `Free today: ${usage.count} / ${usage.limit}`}
         </p>
 
         <p className="text-center text-xs text-gray-500 dark:text-slate-400">
@@ -147,9 +118,7 @@ export function Popup() {
               text-gray-600 hover:text-gray-900
               dark:text-slate-400 dark:hover:text-slate-100
               transition-all duration-150 hover:-translate-y-px"
-            onClick={() => {
-              // TODO: open settings page
-            }}
+            onClick={() => chrome.runtime.openOptionsPage()}
           >
             <GearIcon />
             Settings
@@ -169,22 +138,6 @@ export function Popup() {
             Upgrade
           </button>
         </div>
-
-        {isDevEnv && (
-          <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-slate-700">
-            <span className="text-xs text-gray-400 dark:text-slate-500">Debug</span>
-            <select
-              value={debugMode}
-              onChange={handleDebugChange}
-              className="text-xs text-gray-600 dark:text-slate-400 bg-transparent border border-gray-200 dark:border-slate-700 rounded px-1.5 py-0.5 cursor-pointer"
-            >
-              <option value="auto">Auto</option>
-              <option value="free">Force Free</option>
-              <option value="premium">Force Premium</option>
-              <option value="dev">Force Dev</option>
-            </select>
-          </div>
-        )}
       </main>
     </div>
   )

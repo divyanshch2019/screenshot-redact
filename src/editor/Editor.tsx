@@ -4,7 +4,7 @@ import type { RedactionBox, RedactionStyle } from '../state/uiState'
 import { addRedaction, clearRedactions, updateRedaction, removeRedaction, exportRedactedImage, renderRedactions } from '../core/redaction'
 import { detectSensitiveBlocks, DEFAULT_DETECTION_ENABLED } from '../core/detection'
 import type { DetectionType, DetectionEnabled } from '../core/detection'
-import { canExport, recordExport, getEffectiveMode } from '../core/usageLimiter'
+import { canExport, recordExport } from '../core/usageLimiter'
 import { domBlocksPromise } from './index'
 
 type Props = {
@@ -23,7 +23,6 @@ const PREMIUM_DETECTION: Array<{ label: string; key: DetectionType }> = [
   { label: 'JWT Tokens', key: 'jwt' },
 ]
 
-const PREMIUM_KEYS = new Set<DetectionType>(['ssn', 'api_key', 'jwt'])
 
 const HANDLE_SIZE = 10
 const CLOSE_RADIUS = 7
@@ -419,24 +418,22 @@ export function Editor({ imageData }: Props) {
             onClick={() => {
               const canvas = canvasRef.current
               if (!canvas) return
-              getEffectiveMode().then((mode) => {
-                domBlocksPromise.then((blocks) => {
-                  const scaleX = canvas.width / window.innerWidth
-                  const scaleY = canvas.height / window.innerHeight
-                  const enabledTypes = (Object.keys(detectionEnabled) as DetectionType[]).filter(
-                    (key) => detectionEnabled[key] && (mode === 'premium' || !PREMIUM_KEYS.has(key)),
-                  )
-                  const boxes = detectSensitiveBlocks(blocks, enabledTypes)
-                  for (const box of boxes) {
-                    addRedaction({
-                      x: box.x * scaleX,
-                      y: box.y * scaleY,
-                      width: box.width * scaleX,
-                      height: box.height * scaleY,
-                      source: 'auto',
-                    })
-                  }
-                })
+              domBlocksPromise.then((blocks) => {
+                const scaleX = canvas.width / window.innerWidth
+                const scaleY = canvas.height / window.innerHeight
+                const enabledTypes = (Object.keys(detectionEnabled) as DetectionType[]).filter(
+                  (key) => detectionEnabled[key],
+                )
+                const boxes = detectSensitiveBlocks(blocks, enabledTypes)
+                for (const box of boxes) {
+                  addRedaction({
+                    x: box.x * scaleX,
+                    y: box.y * scaleY,
+                    width: box.width * scaleX,
+                    height: box.height * scaleY,
+                    source: 'auto',
+                  })
+                }
               })
             }}
           >
