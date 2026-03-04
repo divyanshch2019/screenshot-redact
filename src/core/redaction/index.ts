@@ -61,9 +61,9 @@ export function renderRedactions(
 export function exportRedactedImage(img: HTMLImageElement): string {
   const { redactions, redactionStyle, blurOpacity } = useUIState.getState()
   const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
   canvas.width = img.naturalWidth
   canvas.height = img.naturalHeight
-  const ctx = canvas.getContext('2d')!
   renderRedactions(ctx, img, redactions, redactionStyle, blurOpacity)
   return canvas.toDataURL('image/png')
 }

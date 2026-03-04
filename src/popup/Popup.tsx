@@ -130,9 +130,7 @@ export function Popup() {
               text-emerald-500 hover:text-emerald-600
               dark:text-emerald-400 dark:hover:text-emerald-300
               transition-all duration-150 hover:-translate-y-px"
-            onClick={() => {
-              // TODO: open premium upgrade flow — Slice 8
-            }}
+            onClick={() => chrome.runtime.openOptionsPage()}
           >
             <CrownIcon />
             Upgrade

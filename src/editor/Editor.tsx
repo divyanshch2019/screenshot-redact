@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { useUIState } from '../state/uiState'
-import type { RedactionBox, RedactionStyle } from '../state/uiState'
+import type { RedactionBox, RedactionStyle, CropRect } from '../state/uiState'
 import { addRedaction, clearRedactions, updateRedaction, removeRedaction, exportRedactedImage, renderRedactions } from '../core/redaction'
 import { detectSensitiveBlocks, DEFAULT_DETECTION_ENABLED } from '../core/detection'
 import type { DetectionType, DetectionEnabled } from '../core/detection'
@@ -23,14 +23,17 @@ const PREMIUM_DETECTION: Array<{ label: string; key: DetectionType }> = [
   { label: 'JWT Tokens', key: 'jwt' },
 ]
 
-
 const HANDLE_SIZE = 10
+const CROP_HANDLE_SIZE = 12
 const CLOSE_RADIUS = 7
 type Corner = 'tl' | 'tr' | 'bl' | 'br'
+type CropHandle = 'tl' | 'tr' | 'bl' | 'br' | 'n' | 's' | 'e' | 'w'
 type DragState =
   | { kind: 'drawing'; startX: number; startY: number }
   | { kind: 'moving'; id: string; offsetX: number; offsetY: number }
   | { kind: 'resizing'; id: string; corner: Corner; originBox: RedactionBox }
+  | { kind: 'crop-moving'; offsetX: number; offsetY: number }
+  | { kind: 'crop-resizing'; handle: CropHandle; originRect: CropRect }
 
 function getCanvasCoords(
   e: React.MouseEvent<HTMLCanvasElement>,
@@ -59,6 +62,72 @@ function hitCorner(box: RedactionBox, cx: number, cy: number): Corner | null {
 
 function hitBox(box: RedactionBox, cx: number, cy: number): boolean {
   return cx >= box.x && cx <= box.x + box.width && cy >= box.y && cy <= box.y + box.height
+}
+
+function hitCropHandle(rect: CropRect, mx: number, my: number): CropHandle | null {
+  const hs = CROP_HANDLE_SIZE
+  const handles: [CropHandle, number, number][] = [
+    ['tl', rect.x, rect.y],
+    ['tr', rect.x + rect.width, rect.y],
+    ['bl', rect.x, rect.y + rect.height],
+    ['br', rect.x + rect.width, rect.y + rect.height],
+    ['n', rect.x + rect.width / 2, rect.y],
+    ['s', rect.x + rect.width / 2, rect.y + rect.height],
+    ['e', rect.x + rect.width, rect.y + rect.height / 2],
+    ['w', rect.x, rect.y + rect.height / 2],
+  ]
+  for (const [handle, hx, hy] of handles) {
+    if (Math.abs(mx - hx) <= hs && Math.abs(my - hy) <= hs) return handle
+  }
+  return null
+}
+
+function hitCropBox(rect: CropRect, mx: number, my: number): boolean {
+  return mx >= rect.x && mx <= rect.x + rect.width && my >= rect.y && my <= rect.y + rect.height
+}
+
+function cropHandleCursor(handle: CropHandle): string {
+  if (handle === 'tl' || handle === 'br') return 'nwse-resize'
+  if (handle === 'tr' || handle === 'bl') return 'nesw-resize'
+  if (handle === 'n' || handle === 's') return 'ns-resize'
+  return 'ew-resize'
+}
+
+function drawCropOverlay(
+  ctx: CanvasRenderingContext2D,
+  rect: CropRect,
+  cw: number,
+  ch: number,
+) {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
+  ctx.fillRect(0, 0, cw, rect.y)
+  ctx.fillRect(0, rect.y + rect.height, cw, ch - rect.y - rect.height)
+  ctx.fillRect(0, rect.y, rect.x, rect.height)
+  ctx.fillRect(rect.x + rect.width, rect.y, cw - rect.x - rect.width, rect.height)
+
+  ctx.strokeStyle = '#10b981'
+  ctx.lineWidth = 2
+  ctx.setLineDash([])
+  ctx.strokeRect(rect.x, rect.y, rect.width, rect.height)
+
+  const hs = CROP_HANDLE_SIZE
+  const handles: [number, number][] = [
+    [rect.x, rect.y],
+    [rect.x + rect.width, rect.y],
+    [rect.x, rect.y + rect.height],
+    [rect.x + rect.width, rect.y + rect.height],
+    [rect.x + rect.width / 2, rect.y],
+    [rect.x + rect.width / 2, rect.y + rect.height],
+    [rect.x + rect.width, rect.y + rect.height / 2],
+    [rect.x, rect.y + rect.height / 2],
+  ]
+  for (const [hx, hy] of handles) {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs)
+    ctx.strokeStyle = '#111111'
+    ctx.lineWidth = 2
+    ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs)
+  }
 }
 
 function getCloseCenter(box: RedactionBox): { cx: number; cy: number } {
@@ -99,6 +168,7 @@ function drawRedactionsWithSelection(
   img: HTMLImageElement,
   redactions: RedactionBox[],
   selectedId: string | null,
+  cropDraftRect?: CropRect,
 ) {
   const { redactionStyle, blurOpacity } = useUIState.getState()
   renderRedactions(ctx, img, redactions, redactionStyle, blurOpacity)
@@ -124,6 +194,10 @@ function drawRedactionsWithSelection(
 
       drawCloseButton(ctx, sel)
     }
+  }
+
+  if (cropDraftRect) {
+    drawCropOverlay(ctx, cropDraftRect, ctx.canvas.width, ctx.canvas.height)
   }
 }
 
@@ -151,6 +225,18 @@ function DownloadIcon() {
   )
 }
 
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+      <path
+        fillRule="evenodd"
+        d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z"
+        clipRule="evenodd"
+      />
+    </svg>
+  )
+}
+
 function LockIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3">
@@ -170,6 +256,15 @@ export function Editor({ imageData }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [detectionEnabled, setDetectionEnabled] = useState<DetectionEnabled>(DEFAULT_DETECTION_ENABLED)
+  const [isPremium, setIsPremium] = useState(false)
+  const [usageInfo, setUsageInfo] = useState<{ count: number; limit: number } | null>(null)
+  // workingImageData is the effective image source — updated destructively on crop apply
+  const [workingImageData, setWorkingImageData] = useState(imageData)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [customPatterns, setCustomPatterns] = useState<Array<{name: string; pattern: string}>>([])
+  const [newPatternName, setNewPatternName] = useState('')
+  const [newPatternRegex, setNewPatternRegex] = useState('')
+  const [patternError, setPatternError] = useState<string | null>(null)
 
   const mode = useUIState((s) => s.mode)
   const setMode = useUIState((s) => s.setMode)
@@ -178,36 +273,59 @@ export function Editor({ imageData }: Props) {
   const setRedactionStyle = useUIState((s) => s.setRedactionStyle)
   const blurOpacity = useUIState((s) => s.blurOpacity)
   const setBlurOpacity = useUIState((s) => s.setBlurOpacity)
+  const theme = useUIState((s) => s.theme)
+  const setTheme = useUIState((s) => s.setTheme)
+  const cropDraftRect = useUIState((s) => s.cropDraftRect)
+  const setCropDraftRect = useUIState((s) => s.setCropDraftRect)
+  const clearCropDraftRect = useUIState((s) => s.clearCropDraftRect)
 
-  // Load image
+  // Sync workingImageData when a new capture arrives
   useEffect(() => {
-    if (!imageData) return
+    setWorkingImageData(imageData)
+  }, [imageData])
+
+  // Load image whenever the working source changes
+  useEffect(() => {
+    if (!workingImageData) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
     const img = new Image()
-    img.src = imageData
+    img.src = workingImageData
     img.onload = () => {
       imageRef.current = img
       canvas.width = img.naturalWidth
       canvas.height = img.naturalHeight
-      drawRedactionsWithSelection(ctx, img, useUIState.getState().redactions, selectedId)
+      const { redactions: r, cropDraftRect: cr } = useUIState.getState()
+      drawRedactionsWithSelection(ctx, img, r, null, cr)
     }
-  }, [imageData, selectedId])
+  }, [workingImageData])
 
-  // Redraw when redactions, selection, or style change
+  // Redraw when redactions, selection, style, or crop draft changes
   useEffect(() => {
     const canvas = canvasRef.current
     const img = imageRef.current
     if (!canvas || !img) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    drawRedactionsWithSelection(ctx, img, redactions, selectedId)
-  }, [redactions, selectedId, redactionStyle, blurOpacity])
+    drawRedactionsWithSelection(ctx, img, redactions, selectedId, cropDraftRect)
+  }, [redactions, selectedId, redactionStyle, blurOpacity, cropDraftRect])
 
-  // Delete on Backspace
+  // Initialize cropDraftRect to full image bounds when entering crop mode
+  useEffect(() => {
+    if (mode !== 'crop') return
+    const existing = useUIState.getState().cropDraftRect
+    if (!existing) {
+      const img = imageRef.current
+      if (img) {
+        setCropDraftRect({ x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight })
+      }
+    }
+  }, [mode, setCropDraftRect])
+
+  // Keyboard: Delete removes selected redaction; ESC cancels crop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.key === 'Backspace' || e.key === 'Delete') && selectedId) {
@@ -215,15 +333,19 @@ export function Editor({ imageData }: Props) {
         removeRedaction(selectedId)
         setSelectedId(null)
       }
+      if (e.key === 'Escape' && mode === 'crop') {
+        clearCropDraftRect()
+        setMode('manual')
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedId])
+  }, [selectedId, mode, clearCropDraftRect, setMode])
 
   // Load persisted settings on mount
   useEffect(() => {
     chrome.storage.local
-      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled'])
+      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled', 'isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit', 'customDetectionPatterns'])
       .then((data) => {
         const { setTheme, setRedactionStyle, setBlurOpacity } = useUIState.getState()
         const t = data['theme'] as 'auto' | 'light' | 'dark' | undefined
@@ -236,8 +358,59 @@ export function Editor({ imageData }: Props) {
         if (de && typeof de === 'object') {
           setDetectionEnabled({ ...DEFAULT_DETECTION_ENABLED, ...de })
         }
+        const prem = data['isPremium'] === true
+        setIsPremium(prem)
+        if (!prem) {
+          const today = new Date().toISOString().slice(0, 10)
+          const count = data['lastUsageDate'] === today ? (typeof data['usageCount'] === 'number' ? data['usageCount'] : 0) : 0
+          const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 3
+          setUsageInfo({ count, limit })
+        }
+        const cp = data['customDetectionPatterns']
+        if (Array.isArray(cp)) setCustomPatterns(cp as Array<{name: string; pattern: string}>)
       })
   }, [])
+
+  function handleApplyCrop() {
+    const img = imageRef.current
+    if (!img || !cropDraftRect) return
+
+    const offscreen = document.createElement('canvas')
+    offscreen.width = Math.round(cropDraftRect.width)
+    offscreen.height = Math.round(cropDraftRect.height)
+    const offCtx = offscreen.getContext('2d')!
+    offCtx.drawImage(
+      img,
+      cropDraftRect.x, cropDraftRect.y, cropDraftRect.width, cropDraftRect.height,
+      0, 0, cropDraftRect.width, cropDraftRect.height,
+    )
+    const croppedUrl = offscreen.toDataURL('image/png')
+
+    const cropW = cropDraftRect.width
+    const cropH = cropDraftRect.height
+    const { redactions: currentRedactions, setRedactions } = useUIState.getState()
+    const adjusted = currentRedactions
+      .map((r) => ({ ...r, x: r.x - cropDraftRect.x, y: r.y - cropDraftRect.y }))
+      .map((r) => {
+        const x1 = Math.max(r.x, 0)
+        const y1 = Math.max(r.y, 0)
+        const x2 = Math.min(r.x + r.width, cropW)
+        const y2 = Math.min(r.y + r.height, cropH)
+        return { ...r, x: x1, y: y1, width: x2 - x1, height: y2 - y1 }
+      })
+      .filter((r) => r.width >= 3 && r.height >= 3)
+
+    setRedactions(adjusted)
+    setSelectedId(null)
+    clearCropDraftRect()
+    setMode('manual')
+    setWorkingImageData(croppedUrl)
+  }
+
+  function handleCancelCrop() {
+    clearCropDraftRect()
+    setMode('manual')
+  }
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -245,6 +418,23 @@ export function Editor({ imageData }: Props) {
       if (!canvas) return
       const { x, y } = getCanvasCoords(e, canvas)
       const currentRedactions = useUIState.getState().redactions
+
+      // Crop mode: only interact with the crop frame
+      if (mode === 'crop') {
+        if (cropDraftRect) {
+          const handle = hitCropHandle(cropDraftRect, x, y)
+          if (handle) {
+            dragRef.current = { kind: 'crop-resizing', handle, originRect: { ...cropDraftRect } }
+            return
+          }
+          if (hitCropBox(cropDraftRect, x, y)) {
+            dragRef.current = { kind: 'crop-moving', offsetX: x - cropDraftRect.x, offsetY: y - cropDraftRect.y }
+            return
+          }
+        }
+        // Click outside frame — do nothing
+        return
+      }
 
       // Check close button of selected box first
       if (selectedId) {
@@ -284,19 +474,98 @@ export function Editor({ imageData }: Props) {
         dragRef.current = { kind: 'drawing', startX: x, startY: y }
       }
     },
-    [mode, selectedId],
+    [mode, selectedId, cropDraftRect],
   )
+
+  const handleMouseLeave = useCallback(() => {
+    const canvas = canvasRef.current
+    if (canvas) canvas.style.cursor = 'default'
+  }, [])
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
-      const drag = dragRef.current
-      if (!drag) return
       const canvas = canvasRef.current
+      if (!canvas) return
+      const { x, y } = getCanvasCoords(e, canvas)
+      const drag = dragRef.current
+
+      // No drag — update cursor based on hover position
+      if (!drag) {
+        if (mode === 'manual') {
+          const currentRedactions = useUIState.getState().redactions
+          if (selectedId) {
+            const sel = currentRedactions.find((r) => r.id === selectedId)
+            if (sel) {
+              const corner = hitCorner(sel, x, y)
+              if (corner) {
+                canvas.style.cursor = corner === 'tl' || corner === 'br' ? 'nwse-resize' : 'nesw-resize'
+                return
+              }
+            }
+          }
+          for (let i = currentRedactions.length - 1; i >= 0; i--) {
+            if (hitBox(currentRedactions[i]!, x, y)) {
+              canvas.style.cursor = 'move'
+              return
+            }
+          }
+          canvas.style.cursor = 'crosshair'
+        } else if (mode === 'crop') {
+          if (cropDraftRect) {
+            const handle = hitCropHandle(cropDraftRect, x, y)
+            if (handle) {
+              canvas.style.cursor = cropHandleCursor(handle)
+              return
+            }
+            if (hitCropBox(cropDraftRect, x, y)) {
+              canvas.style.cursor = 'move'
+              return
+            }
+          }
+          canvas.style.cursor = 'default'
+        } else {
+          canvas.style.cursor = 'default'
+        }
+        return
+      }
+
       const img = imageRef.current
-      if (!canvas || !img) return
+      if (!img) return
       const ctx = canvas.getContext('2d')
       if (!ctx) return
-      const { x, y } = getCanvasCoords(e, canvas)
+
+      if (drag.kind === 'crop-moving') {
+        const cr = useUIState.getState().cropDraftRect
+        if (!cr) return
+        setCropDraftRect({ x: x - drag.offsetX, y: y - drag.offsetY, width: cr.width, height: cr.height })
+        return
+      }
+
+      if (drag.kind === 'crop-resizing') {
+        const ob = drag.originRect
+        let nx = ob.x, ny = ob.y, nw = ob.width, nh = ob.height
+        if (drag.handle === 'tl') {
+          nx = x; ny = y; nw = ob.x + ob.width - x; nh = ob.y + ob.height - y
+        } else if (drag.handle === 'tr') {
+          ny = y; nw = x - ob.x; nh = ob.y + ob.height - y
+        } else if (drag.handle === 'bl') {
+          nx = x; nw = ob.x + ob.width - x; nh = y - ob.y
+        } else if (drag.handle === 'br') {
+          nw = x - ob.x; nh = y - ob.y
+        } else if (drag.handle === 'n') {
+          ny = y; nh = ob.y + ob.height - y
+        } else if (drag.handle === 's') {
+          nh = y - ob.y
+        } else if (drag.handle === 'e') {
+          nw = x - ob.x
+        } else {
+          nx = x; nw = ob.x + ob.width - x
+        }
+        if (nw < 0) { nx += nw; nw = -nw }
+        if (nh < 0) { ny += nh; nh = -nh }
+        setCropDraftRect({ x: nx, y: ny, width: nw, height: nh })
+        return
+      }
 
       if (drag.kind === 'drawing') {
         const currentRedactions = useUIState.getState().redactions
@@ -338,14 +607,13 @@ export function Editor({ imageData }: Props) {
           nh = y - ob.y
         }
 
-        // Normalize negative dimensions
         if (nw < 0) { nx += nw; nw = -nw }
         if (nh < 0) { ny += nh; nh = -nh }
 
         updateRedaction(drag.id, { x: nx, y: ny, width: nw, height: nh })
       }
     },
-    [selectedId],
+    [selectedId, setCropDraftRect, mode, cropDraftRect],
   )
 
   const handleMouseUp = useCallback(
@@ -380,7 +648,46 @@ export function Editor({ imageData }: Props) {
     chrome.storage.local.set({ detectionEnabled: updated })
   }
 
-  if (!imageData) {
+  function handleModalTheme(val: 'auto' | 'light' | 'dark') {
+    setTheme(val)
+    chrome.storage.local.set({ theme: val })
+  }
+
+  function handleModalStyle(val: RedactionStyle) {
+    setRedactionStyle(val)
+    chrome.storage.local.set({ redactionStyle: val })
+  }
+
+  function handleModalBlurOpacity(val: number) {
+    setBlurOpacity(val)
+    chrome.storage.local.set({ blurOpacity: val })
+  }
+
+  function handleAddPattern() {
+    setPatternError(null)
+    const name = newPatternName.trim()
+    const pattern = newPatternRegex.trim()
+    if (!name || !pattern) return
+    try {
+      new RegExp(pattern)
+    } catch {
+      setPatternError('Invalid regex pattern.')
+      return
+    }
+    const updated = [...customPatterns, { name, pattern }]
+    setCustomPatterns(updated)
+    chrome.storage.local.set({ customDetectionPatterns: updated })
+    setNewPatternName('')
+    setNewPatternRegex('')
+  }
+
+  function handleDeletePattern(index: number) {
+    const updated = customPatterns.filter((_, i) => i !== index)
+    setCustomPatterns(updated)
+    chrome.storage.local.set({ customDetectionPatterns: updated })
+  }
+
+  if (!workingImageData) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50 dark:bg-[#0F172A]">
         <div className="text-center">
@@ -394,7 +701,7 @@ export function Editor({ imageData }: Props) {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-gray-50 dark:bg-[#0F172A]">
+    <div className="flex h-screen flex-col bg-gray-50 dark:bg-[#0F172A] font-sans tracking-[0.2px]">
       {/* Toolbar */}
       <header className="flex items-center justify-between bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4">
         {/* Left: Logo */}
@@ -411,10 +718,14 @@ export function Editor({ imageData }: Props) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
-              bg-emerald-500 hover:bg-emerald-600 text-white
-              dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
-              transition-all duration-150 hover:scale-[1.02]"
+            disabled={mode === 'crop'}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
+              bg-emerald-500 text-white dark:bg-emerald-400 dark:text-slate-900
+              transition-all duration-150
+              ${mode === 'crop'
+                ? 'opacity-40 cursor-not-allowed'
+                : 'hover:bg-emerald-600 dark:hover:bg-emerald-300 hover:scale-[1.02]'
+              }`}
             onClick={() => {
               const canvas = canvasRef.current
               if (!canvas) return
@@ -434,32 +745,67 @@ export function Editor({ imageData }: Props) {
                     source: 'auto',
                   })
                 }
+                if (isPremium) {
+                  chrome.storage.local.get('customDetectionPatterns').then((data) => {
+                    const patterns = (data['customDetectionPatterns'] ?? []) as Array<{ name: string; pattern: string }>
+                    for (const cp of patterns) {
+                      let re: RegExp
+                      try {
+                        re = new RegExp(cp.pattern, 'i')
+                      } catch {
+                        continue
+                      }
+                      for (const block of blocks) {
+                        if (re.test(block.text)) {
+                          addRedaction({
+                            x: block.rect.x * scaleX,
+                            y: block.rect.y * scaleY,
+                            width: block.rect.width * scaleX,
+                            height: block.rect.height * scaleY,
+                            source: 'auto',
+                          })
+                        }
+                      }
+                    }
+                  })
+                }
               })
             }}
           >
             Auto Redact
           </button>
 
-          {(['manual', 'crop'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all duration-150
-                ${mode === m
-                  ? 'bg-gray-100 dark:bg-slate-700 border-gray-300 dark:border-slate-600 text-gray-900 dark:text-slate-100'
-                  : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
-                }`}
-              onClick={() => setMode(m)}
-            >
-              {m.charAt(0).toUpperCase() + m.slice(1)}
-            </button>
-          ))}
+          {(['manual', 'crop'] as const).map((m) => {
+            const locked = mode === 'crop' && m === 'manual'
+            return (
+              <button
+                key={m}
+                type="button"
+                disabled={locked}
+                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all duration-150
+                  ${mode === m
+                    ? 'bg-gray-100 dark:bg-slate-700 border-gray-300 dark:border-slate-600 text-gray-900 dark:text-slate-100'
+                    : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
+                  }
+                  ${locked ? 'opacity-40 cursor-not-allowed' : ''}`}
+                onClick={() => setMode(m)}
+              >
+                {m === 'manual' ? 'Manual Redact' : 'Crop'}
+              </button>
+            )
+          })}
 
           <button
             type="button"
-            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 transition-colors"
+            disabled={mode === 'crop'}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors
+              ${mode === 'crop'
+                ? 'opacity-40 cursor-not-allowed text-gray-600 dark:text-slate-400'
+                : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
+              }`}
             onClick={() => {
               clearRedactions()
+              clearCropDraftRect()
               setSelectedId(null)
               setExportError(null)
             }}
@@ -468,43 +814,83 @@ export function Editor({ imageData }: Props) {
           </button>
         </div>
 
-        {/* Right: Download */}
+        {/* Right: Crop controls or Download + Settings */}
+        <div className="flex items-center gap-3">
         <div className="flex flex-col items-end gap-1">
+          {mode === 'crop' ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="px-4 py-2 rounded-lg text-sm font-medium
+                  bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700
+                  text-gray-600 dark:text-slate-400
+                  hover:text-gray-900 dark:hover:text-slate-100
+                  transition-all duration-150"
+                onClick={handleCancelCrop}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!cropDraftRect}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150
+                  ${cropDraftRect
+                    ? 'bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 hover:scale-[1.02]'
+                    : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-600 cursor-not-allowed'
+                  }`}
+                onClick={handleApplyCrop}
+              >
+                Apply Crop
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={!workingImageData}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150
+                  ${workingImageData
+                    ? 'bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 hover:scale-[1.02]'
+                    : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-600 cursor-not-allowed'
+                  }`}
+                onClick={() => {
+                  const img = imageRef.current
+                  if (!img) return
+                  canExport().then(({ allowed }) => {
+                    if (!allowed) {
+                      setExportError('Free limit reached. Upgrade to Pro for unlimited exports.')
+                      return
+                    }
+                    setSelectedId(null)
+                    setExportError(null)
+                    const dataUrl = exportRedactedImage(img)
+                    const a = document.createElement('a')
+                    a.href = dataUrl
+                    a.download = 'redacted.png'
+                    a.click()
+                    recordExport()
+                  })
+                }}
+              >
+                <DownloadIcon />
+                Download
+              </button>
+              {exportError && (
+                <p className="text-xs text-red-500 dark:text-red-400 max-w-[200px] text-right leading-tight">
+                  {exportError}
+                </p>
+              )}
+            </>
+          )}
+        </div>
           <button
             type="button"
-            disabled={!imageData}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150
-              ${imageData
-                ? 'bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 hover:scale-[1.02]'
-                : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-600 cursor-not-allowed'
-              }`}
-            onClick={() => {
-              const img = imageRef.current
-              if (!img) return
-              canExport().then(({ allowed }) => {
-                if (!allowed) {
-                  setExportError('Free limit reached. Upgrade to Pro for unlimited exports.')
-                  return
-                }
-                setSelectedId(null)
-                setExportError(null)
-                const dataUrl = exportRedactedImage(img)
-                const a = document.createElement('a')
-                a.href = dataUrl
-                a.download = 'redacted.png'
-                a.click()
-                recordExport()
-              })
-            }}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700 transition-all duration-150"
+            onClick={() => setIsSettingsOpen(true)}
           >
-            <DownloadIcon />
-            Download
+            <GearIcon />
+            Settings
           </button>
-          {exportError && (
-            <p className="text-xs text-red-500 dark:text-red-400 max-w-[200px] text-right leading-tight">
-              {exportError}
-            </p>
-          )}
         </div>
       </header>
 
@@ -515,11 +901,12 @@ export function Editor({ imageData }: Props) {
           <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
             <canvas
               ref={canvasRef}
-              className={`block max-w-full ${mode === 'manual' ? 'cursor-crosshair' : 'cursor-default'}`}
+              className="block max-w-full"
               tabIndex={0}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseLeave}
             />
           </div>
         </div>
@@ -567,21 +954,30 @@ export function Editor({ imageData }: Props) {
                 </div>
               </div>
 
-              <div className="pt-6">
-                <button
-                  type="button"
-                  className="w-full px-4 py-2 rounded-lg text-sm font-medium
-                    border border-gray-200 dark:border-slate-700
-                    text-gray-600 dark:text-slate-400
-                    hover:text-emerald-500 dark:hover:text-emerald-400
-                    hover:border-emerald-500 dark:hover:border-emerald-400
-                    transition-all duration-150"
-                  onClick={() => {
-                    // TODO: open premium upgrade flow — Slice 8
-                  }}
-                >
-                  Upgrade to Pro
-                </button>
+              <div className="border-t border-gray-200 dark:border-slate-700 pt-4 mt-2">
+                {isPremium ? (
+                  <p className="text-sm font-medium text-gray-900 dark:text-slate-100">
+                    <span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>
+                    {' • Unlimited downloads'}
+                  </p>
+                ) : (
+                  <div>
+                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate mb-3">
+                      <span className="font-semibold">Free</span>
+                      {usageInfo !== null && ` • ${Math.max(0, usageInfo.limit - usageInfo.count)}/${usageInfo.limit} left today`}
+                    </p>
+                    <button
+                      type="button"
+                      className="w-full px-4 py-2 rounded-lg text-sm font-medium
+                        bg-emerald-500 hover:bg-emerald-600 text-white
+                        dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
+                        transition-all duration-150"
+                      onClick={() => chrome.runtime.openOptionsPage()}
+                    >
+                      Upgrade to Pro
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -628,6 +1024,187 @@ export function Editor({ imageData }: Props) {
           </div>
         </aside>
       </main>
+
+      {/* Settings Modal */}
+      {isSettingsOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+          onClick={() => setIsSettingsOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 flex flex-col max-h-[85vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-slate-700 shrink-0">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Settings</h2>
+              <button
+                type="button"
+                className="px-4 py-1.5 rounded-lg text-sm font-medium border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 hover:border-gray-300 transition-all duration-150"
+                onClick={() => setIsSettingsOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Modal body */}
+            <div className="overflow-y-auto px-6 py-5 space-y-6">
+
+              {/* Theme */}
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">Theme</h3>
+                <div className="flex gap-2">
+                  {(['auto', 'light', 'dark'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-all duration-150
+                        ${theme === t
+                          ? 'bg-emerald-500 border-emerald-500 text-white dark:bg-emerald-400 dark:border-emerald-400 dark:text-slate-900'
+                          : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
+                        }`}
+                      onClick={() => handleModalTheme(t)}
+                    >
+                      {t.charAt(0).toUpperCase() + t.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Redaction Style */}
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">Redaction Style</h3>
+                <div className="flex gap-2">
+                  {(['blackout', 'blur'] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-all duration-150
+                        ${redactionStyle === s
+                          ? 'bg-emerald-500 border-emerald-500 text-white dark:bg-emerald-400 dark:border-emerald-400 dark:text-slate-900'
+                          : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
+                        }`}
+                      onClick={() => handleModalStyle(s)}
+                    >
+                      {s.charAt(0).toUpperCase() + s.slice(1)}
+                    </button>
+                  ))}
+                </div>
+                {redactionStyle === 'blur' && (
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-gray-700 dark:text-slate-300">Blur Opacity</span>
+                      <span className="text-sm text-gray-500 dark:text-slate-400">{Math.round(blurOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={blurOpacity}
+                      onChange={(e) => handleModalBlurOpacity(Number(e.target.value))}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Detection Types */}
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">Detection Types</h3>
+                <div className="space-y-3">
+                  {FREE_DETECTION.map(({ label, key }) => (
+                    <label key={key} className="flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={detectionEnabled[key]}
+                        onChange={() => toggleDetection(key)}
+                        className="w-4 h-4 accent-emerald-500"
+                      />
+                      <span className="text-sm text-gray-900 dark:text-slate-100">{label}</span>
+                    </label>
+                  ))}
+                  {PREMIUM_DETECTION.map(({ label, key }) => (
+                    <label key={key} className="flex items-center gap-3 opacity-60 cursor-not-allowed">
+                      <input
+                        type="checkbox"
+                        checked={detectionEnabled[key]}
+                        disabled
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm text-gray-600 dark:text-slate-400 flex items-center gap-2">
+                        {label}
+                        <LockIcon />
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom Detection */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide">Custom Detection</h3>
+                  {!isPremium && <span className="text-xs text-gray-400 dark:text-slate-500">Pro only</span>}
+                </div>
+                {isPremium ? (
+                  <div className="space-y-3">
+                    {customPatterns.length > 0 && (
+                      <ul className="space-y-2">
+                        {customPatterns.map((cp, i) => (
+                          <li key={i} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-gray-50 dark:bg-slate-700">
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">{cp.name}</p>
+                              <p className="text-xs text-gray-500 dark:text-slate-400 font-mono truncate">{cp.pattern}</p>
+                            </div>
+                            <button
+                              type="button"
+                              className="shrink-0 text-xs text-red-400 hover:text-red-600 dark:hover:text-red-300 transition-colors"
+                              onClick={() => handleDeletePattern(i)}
+                            >
+                              Delete
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <input
+                      type="text"
+                      placeholder="Pattern name"
+                      value={newPatternName}
+                      onChange={(e) => setNewPatternName(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Regex pattern (e.g. EMP-[0-9]{6})"
+                      value={newPatternRegex}
+                      onChange={(e) => { setNewPatternRegex(e.target.value); setPatternError(null) }}
+                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 font-mono placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    {patternError && (
+                      <p className="text-xs text-red-500 dark:text-red-400">{patternError}</p>
+                    )}
+                    <button
+                      type="button"
+                      className="w-full px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={!newPatternName.trim() || !newPatternRegex.trim()}
+                      onClick={handleAddPattern}
+                    >
+                      Add Pattern
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500 dark:text-slate-400">
+                    Upgrade to Pro to add custom regex detection patterns.
+                  </p>
+                )}
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

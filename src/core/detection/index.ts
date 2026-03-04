@@ -23,7 +23,7 @@ export const DEFAULT_DETECTION_ENABLED: DetectionEnabled = {
 }
 
 const PATTERNS: Partial<Record<DetectionType, RegExp>> = {
-  email: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/,
+  email: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
   phone: /(\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/,
   credit_card: /\b(?:\d[ -]*?){13,19}\b/,
   ssn: /\b\d{3}-\d{2}-\d{4}\b/,
