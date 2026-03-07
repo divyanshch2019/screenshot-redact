@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { decryptLicense } from '../_shared/crypto.ts'
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://pixelcloak.app',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
 }
@@ -23,9 +23,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Method not allowed' }, 405)
   }
 
-  const authHeader = req.headers.get('Authorization')
+  const authHeader = req.headers.get('authorization')
   if (!authHeader) {
-    return json({ error: 'Unauthorized' }, 401)
+    return json({ error: 'UNAUTHORIZED' }, 401)
   }
 
   const encryptionKey = Deno.env.get('LICENSE_ENCRYPTION_KEY')
@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
   const userClient = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY')!,
-    { global: { headers: { Authorization: authHeader } } },
+    { global: { headers: { Authorization: authHeader, apikey: Deno.env.get('SUPABASE_ANON_KEY')! } } },
   )
 
   const {
@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   } = await userClient.auth.getUser()
 
   if (authError || !user) {
-    return json({ error: 'Unauthorized' }, 401)
+    return json({ error: 'UNAUTHORIZED' }, 401)
   }
 
   // Use service role for database query — ownership is enforced by the user_id filter.

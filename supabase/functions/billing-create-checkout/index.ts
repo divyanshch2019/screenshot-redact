@@ -2,7 +2,7 @@ import Stripe from 'https://esm.sh/stripe@14'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://pixelcloak.app',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
 }
@@ -24,9 +24,9 @@ Deno.serve(async (req: Request) => {
   }
 
   // Require a valid Supabase JWT
-  const authHeader = req.headers.get('Authorization')
+  const authHeader = req.headers.get('authorization')
   if (!authHeader) {
-    return json({ error: 'Unauthorized' }, 401)
+    return json({ error: 'UNAUTHORIZED' }, 401)
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
@@ -37,12 +37,17 @@ Deno.serve(async (req: Request) => {
   }
 
   const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } },
+    global: {
+      headers: {
+        Authorization: authHeader,
+        apikey: supabaseAnonKey,
+      },
+    },
   })
 
-  const { data: { user }, error: userError } = await userClient.auth.getUser()
-  if (userError || !user) {
-    return json({ error: 'Unauthorized' }, 401)
+  const { data: { user }, error: authError } = await userClient.auth.getUser()
+  if (authError || !user) {
+    return json({ error: 'UNAUTHORIZED' }, 401)
   }
 
   const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')

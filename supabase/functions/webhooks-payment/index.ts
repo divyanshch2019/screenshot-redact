@@ -147,7 +147,6 @@ Deno.serve(async (req: Request) => {
       .single()
 
     if (existingEvent) {
-      console.log('Event already processed, skipping:', event.id)
       return json({ received: true }, 200)
     }
 
@@ -222,8 +221,6 @@ Deno.serve(async (req: Request) => {
     } else if (!resendKey) {
       console.warn('RESEND_API_KEY not set — purchase confirmation email not sent')
     }
-
-    console.log(`License created — customer: ${customerEmail ?? 'unknown'}`)
 
     return json({ received: true }, 200)
   } catch (err) {
