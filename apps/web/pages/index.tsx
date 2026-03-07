@@ -4,6 +4,7 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import Container from '../components/Container'
 import FeatureCard from '../components/FeatureCard'
+import Footer from '../components/Footer'
 import Header from '../components/Header'
 
 const FREE_FEATURES = [
@@ -82,7 +83,7 @@ export default function Home() {
       </section>
 
       {/* ── Why PixelCloak ───────────────────────────────────────── */}
-      <section className="py-16 border-t border-zinc-200 dark:border-zinc-800">
+      <section id="why" className="py-16 border-t border-zinc-200 dark:border-zinc-800">
         <Container>
           <h2 className="text-2xl font-semibold mb-2">Why PixelCloak</h2>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-10">
@@ -111,7 +112,7 @@ export default function Home() {
       </section>
 
       {/* ── Free vs Pro ──────────────────────────────────────────── */}
-      <section className="py-16 border-t border-zinc-200 dark:border-zinc-800">
+      <section id="features" className="py-16 border-t border-zinc-200 dark:border-zinc-800">
         <Container>
           <h2 className="text-2xl font-semibold mb-2">Features</h2>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-10">
@@ -175,22 +176,7 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* ── Footer ───────────────────────────────────────────────── */}
-      <footer className="border-t border-zinc-200 dark:border-zinc-800 py-8">
-        <Container>
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-zinc-400 dark:text-zinc-600">
-            <span>© 2026 PixelCloak</span>
-            <div className="flex gap-6">
-              <Link href="/pricing" className="hover:text-zinc-600 dark:hover:text-zinc-400 transition-colors duration-150">
-                Pricing
-              </Link>
-              <Link href="/login" className="hover:text-zinc-600 dark:hover:text-zinc-400 transition-colors duration-150">
-                Sign in
-              </Link>
-            </div>
-          </div>
-        </Container>
-      </footer>
+      <Footer />
     </div>
   )
 }

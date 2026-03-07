@@ -1,14 +1,13 @@
 import { Moon, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export default function ThemeToggle() {
-  const [dark, setDark] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-    setDark(document.documentElement.classList.contains('dark'))
-  }, [])
+  // Initialize synchronously from the DOM — no useEffect, no mounted flicker.
+  // On SSR this returns false (light); suppressHydrationWarning handles the mismatch.
+  const [dark, setDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    return document.documentElement.classList.contains('dark')
+  })
 
   const toggle = () => {
     const next = !dark
@@ -22,15 +21,11 @@ export default function ThemeToggle() {
     }
   }
 
-  // Render a fixed-size placeholder until mounted to avoid hydration mismatch
-  if (!mounted) {
-    return <span className="w-8 h-8 inline-block" />
-  }
-
   return (
     <button
       onClick={toggle}
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      suppressHydrationWarning
       className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
     >
       {dark ? <Sun size={16} /> : <Moon size={16} />}

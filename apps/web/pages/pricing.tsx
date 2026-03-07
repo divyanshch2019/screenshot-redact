@@ -4,6 +4,7 @@ import { useRouter } from 'next/router'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import Container from '../components/Container'
+import Footer from '../components/Footer'
 import Header from '../components/Header'
 
 const FREE_FEATURES = [
@@ -145,6 +146,8 @@ export default function Pricing() {
           </p>
         </Container>
       </section>
+
+      <Footer />
     </div>
   )
 }

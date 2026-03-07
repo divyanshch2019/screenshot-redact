@@ -56,9 +56,9 @@ export default function Login() {
                 </span>
                 <span className="font-semibold text-zinc-900 dark:text-zinc-100">PixelCloak</span>
               </div>
-              <h1 className="text-xl font-semibold mb-1">Sign in</h1>
+              <h1 className="text-xl font-semibold mb-1">Sign in to PixelCloak</h1>
               <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                Access your license and account details.
+                We'll send a secure login link to your email.
               </p>
             </div>
 
@@ -69,7 +69,7 @@ export default function Login() {
                 </div>
                 <p className="font-medium text-sm mb-1">Check your email</p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  We sent a sign-in link to <strong>{email}</strong>
+                  We sent a secure login link to <strong>{email}</strong>
                 </p>
               </div>
             ) : (
