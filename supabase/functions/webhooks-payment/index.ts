@@ -163,7 +163,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // Step 3: Extract payment details from the completed session.
-    const customerEmail = session.customer_details?.email ?? session.customer_email ?? null
+    const customerEmail = session.customer_email ?? session.customer_details?.email ?? null
     const paymentIntentId =
       typeof session.payment_intent === 'string'
         ? session.payment_intent
