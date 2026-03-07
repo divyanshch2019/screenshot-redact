@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
+import { useRouter } from 'next/router'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import Container from '../components/Container'
@@ -24,18 +25,40 @@ const PRO_FEATURES = [
 ]
 
 export default function Pricing() {
+  const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const handleUpgrade = async () => {
+    const token = localStorage.getItem('sb-token')
+    if (!token) {
+      router.push('/login?redirect=/pricing')
+      return
+    }
+
     setLoading(true)
     setError(null)
+
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL ?? ''}/functions/v1/billing-create-checkout`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' } },
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        },
       )
+
+      if (res.status === 401) {
+        localStorage.removeItem('sb-token')
+        router.push('/login?redirect=/pricing')
+        return
+      }
+
       if (!res.ok) throw new Error('Failed to create checkout session')
+
       const data = (await res.json()) as { checkoutUrl?: string }
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl

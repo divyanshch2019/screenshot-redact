@@ -1,8 +1,31 @@
 import Link from 'next/link'
+import { useRouter } from 'next/router'
+import { useEffect, useState } from 'react'
 import Container from './Container'
 import ThemeToggle from './ThemeToggle'
+import { supabase } from '../lib/supabase'
 
 export default function Header() {
+  const router = useRouter()
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsLoggedIn(!!session)
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsLoggedIn(!!session)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+    router.push('/')
+  }
+
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-sm">
       <Container>
@@ -26,23 +49,34 @@ export default function Header() {
             >
               Pricing
             </Link>
-            <Link
-              href="/account"
-              className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
-            >
-              Account
-            </Link>
+            {isLoggedIn && (
+              <Link
+                href="/account"
+                className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+              >
+                Account
+              </Link>
+            )}
           </nav>
 
           {/* Actions */}
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <Link
-              href="/login"
-              className="text-sm px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
-            >
-              Sign in
-            </Link>
+            {isLoggedIn ? (
+              <button
+                onClick={handleSignOut}
+                className="text-sm px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="text-sm px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
+              >
+                Sign in
+              </Link>
+            )}
           </div>
         </div>
       </Container>

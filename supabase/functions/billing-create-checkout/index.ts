@@ -1,4 +1,5 @@
 import Stripe from 'https://esm.sh/stripe@14'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -21,6 +22,28 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Method not allowed' }, 405)
   }
 
+  // Require a valid Supabase JWT
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('Missing SUPABASE_URL or SUPABASE_ANON_KEY')
+    return json({ error: 'INTERNAL_ERROR' }, 500)
+  }
+
+  const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  })
+
+  const { data: { user }, error: userError } = await userClient.auth.getUser()
+  if (userError || !user) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+
   const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
   if (!stripeKey) {
     console.error('STRIPE_SECRET_KEY is not set')
@@ -33,6 +56,8 @@ Deno.serve(async (req: Request) => {
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      customer_email: user.email,
+      metadata: { user_id: user.id },
       line_items: [
         {
           price_data: {

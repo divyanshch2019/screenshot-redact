@@ -38,3 +38,6 @@ netlify.toml.local
 # Local databases
 *.sqlite
 *.db
+
+# Local Netlify folder
+.netlify

@@ -158,10 +158,11 @@ Deno.serve(async (req: Request) => {
         ? session.payment_intent
         : (session.payment_intent as Stripe.PaymentIntent | null)?.id ?? session.id
 
-    // Step 4: Try to link the license to an existing user account by email.
-    // If the buyer has no account yet, user_id remains null — they can link later.
-    let userId: string | null = null
-    if (customerEmail) {
+    // Step 4: Link the license to a user account.
+    // Prefer metadata.user_id set by billing-create-checkout (authenticated flow).
+    // Fall back to email lookup for legacy/unauthenticated purchases.
+    let userId: string | null = (session.metadata?.user_id as string | undefined) ?? null
+    if (!userId && customerEmail) {
       const { data: profile } = await supabase
         .from('profiles')
         .select('id')
