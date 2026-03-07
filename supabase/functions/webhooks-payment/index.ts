@@ -86,6 +86,8 @@ async function sendPurchaseEmail(
 }
 
 Deno.serve(async (req: Request) => {
+  console.log('[1] Webhook received:', req.method)
+
   if (req.method !== 'POST') {
     return json({ error: 'Method not allowed' }, 405)
   }
@@ -94,17 +96,18 @@ Deno.serve(async (req: Request) => {
   const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
 
   if (!stripeKey || !webhookSecret) {
-    console.error('Missing STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET')
+    console.error('[1] Missing STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET')
     return json({ error: 'INTERNAL_ERROR' }, 500)
   }
 
   const encryptionKey = Deno.env.get('LICENSE_ENCRYPTION_KEY')
   if (!encryptionKey) {
-    console.error('Missing LICENSE_ENCRYPTION_KEY')
+    console.error('[1] Missing LICENSE_ENCRYPTION_KEY')
     return json({ error: 'INTERNAL_ERROR' }, 500)
   }
 
   const sig = req.headers.get('stripe-signature')
+  console.log('[2] Stripe signature present:', !!sig)
   if (!sig) {
     return json({ error: 'Missing stripe-signature header' }, 400)
   }
@@ -118,10 +121,13 @@ Deno.serve(async (req: Request) => {
   let event: Stripe.Event
   try {
     event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret)
+    console.log('[3] Stripe signature verified')
   } catch (err) {
-    console.error('Stripe signature verification failed:', err)
+    console.error('[3] Stripe signature verification failed:', err)
     return json({ error: 'Invalid signature' }, 400)
   }
+
+  console.log('[4] Event type:', event.type)
 
   // Only checkout.session.completed triggers license generation.
   // All other event types are acknowledged and ignored.
@@ -139,14 +145,20 @@ Deno.serve(async (req: Request) => {
   try {
     // Step 2: Idempotency check — if this event was already processed, skip it.
     // We check first and insert last so that a failed license write allows Stripe to retry.
-    const { data: existingEvent } = await supabase
+    const { data: existingEvent, error: idempotencyError } = await supabase
       .from('webhook_events')
       .select('id')
       .eq('provider', 'stripe')
       .eq('event_id', event.id)
       .single()
 
+    if (idempotencyError && idempotencyError.code !== 'PGRST116') {
+      console.error('[2] Idempotency check failed:', idempotencyError)
+      return json({ error: 'INTERNAL_ERROR' }, 500)
+    }
+
     if (existingEvent) {
+      console.log('[2] Event already processed, skipping')
       return json({ received: true }, 200)
     }
 
@@ -161,6 +173,7 @@ Deno.serve(async (req: Request) => {
     // Prefer metadata.user_id set by billing-create-checkout (authenticated flow).
     // Fall back to email lookup for legacy/unauthenticated purchases.
     let userId: string | null = (session.metadata?.user_id as string | undefined) ?? null
+    console.log('[5] user_id from metadata:', userId)
     if (!userId && customerEmail) {
       const { data: profile } = await supabase
         .from('profiles')
@@ -170,15 +183,20 @@ Deno.serve(async (req: Request) => {
 
       if (profile) {
         userId = profile.id as string
+        console.log('[5] user_id resolved from email lookup')
+      } else {
+        console.log('[5] No profile found for email — license will be unlinked')
       }
     }
 
     // Step 5: Generate license key, hash it, and encrypt it for retrieval.
     // The raw key is never logged or stored in plaintext.
+    console.log('[6] Generating license key')
     const licenseKey = generateLicenseKey()
     const licenseKeyHash = await sha256hex(licenseKey)
     const licenseKeyLast4 = licenseKey.slice(-4) // last segment, e.g. "EFGH"
     const licenseKeyEncrypted = await encryptLicense(licenseKey, encryptionKey)
+    console.log('[6] License key generated, last4:', licenseKeyLast4)
 
     // Step 6: Insert license record.
     const { error: licenseError } = await supabase.from('licenses').insert({
@@ -191,13 +209,15 @@ Deno.serve(async (req: Request) => {
     })
 
     if (licenseError) {
-      console.error('Failed to insert license:', licenseError)
+      console.error('[7] Failed to insert license:', licenseError)
       // Do NOT mark event as processed — let Stripe retry.
       return json({ error: 'INTERNAL_ERROR' }, 500)
     }
 
+    console.log('[7] License inserted successfully')
+
     // Step 7: Insert billing order record.
-    await supabase.from('billing_orders').insert({
+    const { error: orderError } = await supabase.from('billing_orders').insert({
       user_id: userId,
       provider: 'stripe',
       provider_order_id: paymentIntentId,
@@ -205,6 +225,10 @@ Deno.serve(async (req: Request) => {
       currency: session.currency,
       status: 'completed',
     })
+
+    if (orderError) {
+      console.error('[7] Failed to insert billing order:', orderError)
+    }
 
     // Step 8: Mark event as processed. From this point the webhook is idempotent.
     await supabase.from('webhook_events').insert({
@@ -218,8 +242,9 @@ Deno.serve(async (req: Request) => {
     const fromEmail = Deno.env.get('EMAIL_FROM') ?? 'noreply@pixelcloak.app'
     if (resendKey && customerEmail) {
       await sendPurchaseEmail(customerEmail, resendKey, fromEmail)
+      console.log('[8] Purchase confirmation email sent')
     } else if (!resendKey) {
-      console.warn('RESEND_API_KEY not set — purchase confirmation email not sent')
+      console.warn('[8] RESEND_API_KEY not set — purchase confirmation email not sent')
     }
 
     return json({ received: true }, 200)
