@@ -1,8 +1,8 @@
-# Redactly Architecture
+# PixelCloak Architecture
 
 ## Overview
 
-Redactly is a fully client-side Chrome Extension (Manifest v3).
+PixelCloak is a fully client-side Chrome Extension (Manifest v3).
 
 All processing is local.
 

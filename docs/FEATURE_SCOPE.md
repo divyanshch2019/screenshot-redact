@@ -1,4 +1,4 @@
-# Redactly MVP Scope
+# PixelCloak MVP Scope
 
 ## Included in MVP
 

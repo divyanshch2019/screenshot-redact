@@ -1,0 +1,127 @@
+import { useState } from 'react'
+import { Check } from 'lucide-react'
+import Button from '../components/Button'
+import Card from '../components/Card'
+import Container from '../components/Container'
+import Header from '../components/Header'
+
+const FREE_FEATURES = [
+  '3 exports per day',
+  'Email, phone, SSN detection',
+  'Credit card and API key detection',
+  'JWT detection',
+  'PNG export',
+]
+
+const PRO_FEATURES = [
+  'Everything in Free',
+  'Unlimited exports',
+  'Custom regex detection patterns',
+  'Advanced detection types',
+  'Custom keyboard shortcuts',
+  '3-device license',
+  'Priority support',
+]
+
+export default function Pricing() {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleUpgrade = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL ?? ''}/functions/v1/billing-create-checkout`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' } },
+      )
+      if (!res.ok) throw new Error('Failed to create checkout session')
+      const data = (await res.json()) as { checkoutUrl?: string }
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl
+      }
+    } catch {
+      setError('Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <Header />
+
+      <section className="pt-20 pb-24">
+        <Container>
+          {/* Heading — golden-ratio-constrained */}
+          <div className="max-w-[618px] mb-12">
+            <h1 className="text-3xl sm:text-4xl font-semibold mb-3">Simple pricing</h1>
+            <p className="text-zinc-500 dark:text-zinc-400 leading-relaxed">
+              One license. One-time payment. No subscription, no renewal surprises.
+            </p>
+          </div>
+
+          {/* Plans */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10">
+            {/* Free */}
+            <Card>
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
+                Free
+              </p>
+              <p className="text-4xl font-semibold mb-1">$0</p>
+              <p className="text-sm text-zinc-400 dark:text-zinc-500 mb-8">No credit card required</p>
+              <ul className="space-y-3 mb-8">
+                {FREE_FEATURES.map((f) => (
+                  <li
+                    key={f}
+                    className="flex items-start gap-2.5 text-sm text-zinc-600 dark:text-zinc-400"
+                  >
+                    <Check size={15} className="text-zinc-400 dark:text-zinc-600 mt-0.5 shrink-0" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <Button variant="secondary" className="w-full" disabled>
+                Current plan
+              </Button>
+            </Card>
+
+            {/* Pro */}
+            <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/20">
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">
+                Pro
+              </p>
+              <p className="text-4xl font-semibold mb-1">$9.99</p>
+              <p className="text-sm text-zinc-400 dark:text-zinc-500 mb-8">One-time payment · Lifetime license</p>
+              <ul className="space-y-3 mb-8">
+                {PRO_FEATURES.map((f) => (
+                  <li
+                    key={f}
+                    className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300"
+                  >
+                    <Check size={15} className="text-emerald-500 mt-0.5 shrink-0" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+
+              {error && (
+                <p className="text-sm text-red-500 dark:text-red-400 mb-3">{error}</p>
+              )}
+
+              <Button onClick={handleUpgrade} disabled={loading} className="w-full" size="lg">
+                {loading ? 'Redirecting…' : 'Upgrade to Pro'}
+              </Button>
+            </Card>
+          </div>
+
+          {/* Guarantee note */}
+          <p className="text-sm text-zinc-400 dark:text-zinc-600 text-center max-w-[618px] mx-auto">
+            Payments are processed securely by Stripe. You'll receive your license key immediately
+            after checkout.
+          </p>
+        </Container>
+      </section>
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-const DEFAULT_DAILY_LIMIT = 3
+const DEFAULT_DAILY_LIMIT = 5
 
 type StorageData = {
   usageCount?: number

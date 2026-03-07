@@ -1,5 +1,5 @@
 
-# Redactly Development Plan
+# PixelCloak Development Plan
 
 Development follows vertical slices.
 

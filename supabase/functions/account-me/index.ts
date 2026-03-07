@@ -1,0 +1,46 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+function json(data: unknown, status: number): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  })
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: CORS_HEADERS })
+  }
+
+  if (req.method !== 'GET') {
+    return json({ error: 'Method not allowed' }, 405)
+  }
+
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+
+  // Validate session token via user-scoped client
+  const userClient = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_ANON_KEY')!,
+    { global: { headers: { Authorization: authHeader } } },
+  )
+
+  const {
+    data: { user },
+    error: authError,
+  } = await userClient.auth.getUser()
+
+  if (authError || !user) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+
+  return json({ id: user.id, email: user.email }, 200)
+})

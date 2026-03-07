@@ -24,9 +24,9 @@ export const DEFAULT_DETECTION_ENABLED: DetectionEnabled = {
 
 const PATTERNS: Partial<Record<DetectionType, RegExp>> = {
   email: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
-  phone: /(\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/,
-  credit_card: /\b(?:\d[ -]*?){13,19}\b/,
-  ssn: /\b\d{3}-\d{2}-\d{4}\b/,
+  phone: /\b(?:\+?1[-.\s]?)?(?:\([2-9][0-9]{2}\)[.\s-]?|[2-9][0-9]{2}[-.\s])[0-9]{3}[-.\s][0-9]{4}\b/,
+  credit_card: /\b(?:4[0-9]{3}(?:[ -]?[0-9]{4}){3}|5[1-5][0-9]{2}(?:[ -]?[0-9]{4}){3}|3[47][0-9]{2}(?:[ -]?[0-9]{4}){2}[ -]?[0-9]{3,4})\b/,
+  ssn: /\b(?!000|666|9\d{2})\d{3}[- ]?(?!00)\d{2}[- ]?(?!0000)\d{4}\b/,
   api_key: /\b(?:sk|pk|rk|api)_(?:live|test|dev|prod)?[A-Za-z0-9]{16,}\b/i,
   jwt: /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/,
 }
@@ -41,7 +41,9 @@ export function detectSensitiveBlocks(
   for (const block of domBlocks) {
     for (const type of types) {
       const pattern = PATTERNS[type]
-      if (pattern && pattern.test(block.text)) {
+      let matched = false
+      try { matched = !!pattern && pattern.test(block.text) } catch { /* skip malformed */ }
+      if (matched) {
         results.push({
           x: block.rect.x,
           y: block.rect.y,

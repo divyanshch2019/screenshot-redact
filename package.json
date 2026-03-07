@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:web": "cd apps/web && npm run dev",
+    "build:web": "cd apps/web && npm run build"
   },
   "dependencies": {
     "react": "^19.0.0",

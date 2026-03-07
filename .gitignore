@@ -1,2 +1,40 @@
+# Dependencies
 node_modules
+
+# Build output
 dist
+build
+out
+.next
+
+# Environment variables — never commit real values
+.env
+.env.*
+*.env
+supabase/.env
+supabase/.env.*
+supabase/functions/.env
+# Allow example/template files
+!.env.example
+!.env.*.example
+!supabase/.env.example
+
+# Supabase CLI runtime files (contain project refs, connection strings)
+supabase/.temp/
+
+# Coverage & test output
+coverage
+
+# OS / editor
+.DS_Store
+*.log
+.vscode
+.idea
+
+# Deployment
+.vercel
+netlify.toml.local
+
+# Local databases
+*.sqlite
+*.db

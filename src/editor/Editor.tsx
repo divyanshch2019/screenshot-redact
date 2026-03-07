@@ -3,7 +3,7 @@ import { useUIState } from '../state/uiState'
 import type { RedactionBox, RedactionStyle, CropRect } from '../state/uiState'
 import { addRedaction, clearRedactions, updateRedaction, removeRedaction, exportRedactedImage, renderRedactions } from '../core/redaction'
 import { detectSensitiveBlocks, DEFAULT_DETECTION_ENABLED } from '../core/detection'
-import type { DetectionType, DetectionEnabled } from '../core/detection'
+import type { DetectionType, DetectionEnabled, DOMTextBlock } from '../core/detection'
 import { canExport, recordExport } from '../core/usageLimiter'
 import { domBlocksPromise } from './index'
 
@@ -237,6 +237,18 @@ function GearIcon() {
   )
 }
 
+function XIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+      <path
+        fillRule="evenodd"
+        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+        clipRule="evenodd"
+      />
+    </svg>
+  )
+}
+
 function LockIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3">
@@ -249,10 +261,126 @@ function LockIcon() {
   )
 }
 
+function CrownIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+      <path d="M2 6l3.293 4.39L10 2l4.707 8.39L18 6l-1.5 9h-13L2 6z" />
+    </svg>
+  )
+}
+
+const PRICING_URL = 'https://pixelcloak.app/pricing'
+
+function openPricing() {
+  chrome.tabs.create({ url: PRICING_URL })
+}
+
+function UpgradeModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-sm mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 pt-6 pb-2 text-center">
+          <div className="w-12 h-12 rounded-xl bg-emerald-500 dark:bg-emerald-400 mx-auto mb-3 flex items-center justify-center text-white dark:text-slate-900">
+            <CrownIcon />
+          </div>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Upgrade to PixelCloak Pro</h2>
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+            You've reached your daily export limit. Unlock unlimited exports and advanced redaction tools.
+          </p>
+        </div>
+        <div className="px-6 py-4 space-y-2.5">
+          {[
+            'Unlimited exports',
+            'Custom regex detection',
+            'Advanced detection types',
+            'Custom keyboard shortcuts',
+          ].map((text) => (
+            <div key={text} className="flex items-center gap-3 text-sm">
+              <span className="font-bold text-emerald-500 dark:text-emerald-400">✓</span>
+              <span className="text-gray-900 dark:text-slate-100 font-medium">{text}</span>
+            </div>
+          ))}
+        </div>
+        <div className="px-6 pb-6 space-y-2 pt-2">
+          <button
+            type="button"
+            className="w-full py-3 rounded-xl text-sm font-semibold
+              bg-emerald-500 hover:bg-emerald-600 text-white
+              dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
+              transition-all duration-150 hover:scale-[1.02]"
+            onClick={openPricing}
+          >
+            Upgrade to Pro
+          </button>
+          <button
+            type="button"
+            className="w-full py-2.5 rounded-xl text-sm font-medium
+              text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100
+              transition-colors"
+            onClick={onClose}
+          >
+            Maybe later
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function WelcomeModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60">
+      <div className="relative w-full max-w-sm mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700">
+        <div className="px-6 pt-6 pb-2 text-center">
+          <div className="w-12 h-12 rounded-xl bg-emerald-500 dark:bg-emerald-400 mx-auto mb-3 flex items-center justify-center text-white dark:text-slate-900">
+            <ShieldIcon />
+          </div>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Welcome to PixelCloak</h2>
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">Local screenshot redaction — no uploads, no accounts.</p>
+        </div>
+        <div className="px-6 py-4 space-y-2.5">
+          {[
+            'Draw boxes to manually redact sensitive areas',
+            'Use Auto Redact to detect emails, phones & more',
+            'Crop the image to trim unnecessary content',
+            'Download or copy to clipboard when done',
+          ].map((tip) => (
+            <div key={tip} className="flex items-start gap-3 text-sm text-gray-600 dark:text-slate-400">
+              <span className="text-emerald-500 dark:text-emerald-400 font-bold mt-0.5 shrink-0">•</span>
+              <span>{tip}</span>
+            </div>
+          ))}
+        </div>
+        <div className="px-6 pb-6 pt-2">
+          <button
+            type="button"
+            className="w-full py-3 rounded-xl text-sm font-semibold
+              bg-emerald-500 hover:bg-emerald-600 text-white
+              dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
+              transition-all duration-150 hover:scale-[1.02]"
+            onClick={onClose}
+          >
+            Get Started
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function Editor({ imageData }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
   const dragRef = useRef<DragState | null>(null)
+  const adjustedBlocksRef = useRef<Promise<DOMTextBlock[]>>(domBlocksPromise)
+  const originalScaleRef = useRef<{ x: number; y: number } | null>(null)
+  const appliedCropRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [detectionEnabled, setDetectionEnabled] = useState<DetectionEnabled>(DEFAULT_DETECTION_ENABLED)
@@ -265,6 +393,14 @@ export function Editor({ imageData }: Props) {
   const [newPatternName, setNewPatternName] = useState('')
   const [newPatternRegex, setNewPatternRegex] = useState('')
   const [patternError, setPatternError] = useState<string | null>(null)
+  const [copySuccess, setCopySuccess] = useState(false)
+  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false)
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState(false)
+  const [bannerDismissed, setBannerDismissed] = useState(false)
+  const [sidebarRegex, setSidebarRegex] = useState('')
+  const [sidebarRegexError, setSidebarRegexError] = useState<string | null>(null)
+  const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
+  const [captureToast, setCaptureToast] = useState(false)
 
   const mode = useUIState((s) => s.mode)
   const setMode = useUIState((s) => s.setMode)
@@ -333,19 +469,32 @@ export function Editor({ imageData }: Props) {
         removeRedaction(selectedId)
         setSelectedId(null)
       }
-      if (e.key === 'Escape' && mode === 'crop') {
-        clearCropDraftRect()
-        setMode('manual')
+      if (e.key === 'Escape') {
+        if (isSettingsOpen) {
+          setIsSettingsOpen(false)
+          return
+        }
+        if (mode === 'crop') {
+          clearCropDraftRect()
+          setMode('manual')
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedId, mode, clearCropDraftRect, setMode])
+  }, [selectedId, mode, clearCropDraftRect, setMode, isSettingsOpen])
+
+  // Show "Screenshot captured" toast on every mount (editor only opens after a capture)
+  useEffect(() => {
+    setCaptureToast(true)
+    const t = setTimeout(() => setCaptureToast(false), 2500)
+    return () => clearTimeout(t)
+  }, [])
 
   // Load persisted settings on mount
   useEffect(() => {
     chrome.storage.local
-      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled', 'isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit', 'customDetectionPatterns'])
+      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled', 'isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit', 'customDetectionPatterns', 'hasSeenWelcome', 'captureShortcut'])
       .then((data) => {
         const { setTheme, setRedactionStyle, setBlurOpacity } = useUIState.getState()
         const t = data['theme'] as 'auto' | 'light' | 'dark' | undefined
@@ -363,11 +512,17 @@ export function Editor({ imageData }: Props) {
         if (!prem) {
           const today = new Date().toISOString().slice(0, 10)
           const count = data['lastUsageDate'] === today ? (typeof data['usageCount'] === 'number' ? data['usageCount'] : 0) : 0
-          const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 3
+          const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 5
           setUsageInfo({ count, limit })
         }
         const cp = data['customDetectionPatterns']
         if (Array.isArray(cp)) setCustomPatterns(cp as Array<{name: string; pattern: string}>)
+        if (data['hasSeenWelcome'] !== true) {
+          setIsWelcomeOpen(true)
+          chrome.storage.local.set({ hasSeenWelcome: true })
+        }
+        const cs = data['captureShortcut']
+        if (typeof cs === 'string') setCaptureShortcut(cs)
       })
   }, [])
 
@@ -386,11 +541,13 @@ export function Editor({ imageData }: Props) {
     )
     const croppedUrl = offscreen.toDataURL('image/png')
 
+    const cropX = cropDraftRect.x
+    const cropY = cropDraftRect.y
     const cropW = cropDraftRect.width
     const cropH = cropDraftRect.height
     const { redactions: currentRedactions, setRedactions } = useUIState.getState()
     const adjusted = currentRedactions
-      .map((r) => ({ ...r, x: r.x - cropDraftRect.x, y: r.y - cropDraftRect.y }))
+      .map((r) => ({ ...r, x: r.x - cropX, y: r.y - cropY }))
       .map((r) => {
         const x1 = Math.max(r.x, 0)
         const y1 = Math.max(r.y, 0)
@@ -404,6 +561,24 @@ export function Editor({ imageData }: Props) {
     setSelectedId(null)
     clearCropDraftRect()
     setMode('manual')
+
+    // Capture original canvas scale (viewport→canvas px) at first crop, before canvas shrinks
+    if (originalScaleRef.current === null) {
+      const canvas = canvasRef.current!
+      originalScaleRef.current = {
+        x: canvas.width / window.innerWidth,
+        y: canvas.height / window.innerHeight,
+      }
+    }
+    // Accumulate crop bounds in original canvas pixels across multiple crops
+    const prev = appliedCropRef.current
+    appliedCropRef.current =
+      prev === null
+        ? { x: cropX, y: cropY, width: cropW, height: cropH }
+        : { x: prev.x + cropX, y: prev.y + cropY, width: cropW, height: cropH }
+    // Reset to original blocks — filter/clip happens at detection time
+    adjustedBlocksRef.current = domBlocksPromise
+
     setWorkingImageData(croppedUrl)
   }
 
@@ -414,6 +589,7 @@ export function Editor({ imageData }: Props) {
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (e.button !== 0) return
       const canvas = canvasRef.current
       if (!canvas) return
       const { x, y } = getCanvasCoords(e, canvas)
@@ -687,6 +863,22 @@ export function Editor({ imageData }: Props) {
     chrome.storage.local.set({ customDetectionPatterns: updated })
   }
 
+  function handleAddSidebarPattern() {
+    setSidebarRegexError(null)
+    const pattern = sidebarRegex.trim()
+    if (!pattern) return
+    try {
+      new RegExp(pattern)
+    } catch {
+      setSidebarRegexError('Invalid regex pattern.')
+      return
+    }
+    const updated = [...customPatterns, { name: pattern, pattern }]
+    setCustomPatterns(updated)
+    chrome.storage.local.set({ customDetectionPatterns: updated })
+    setSidebarRegex('')
+  }
+
   if (!workingImageData) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50 dark:bg-[#0F172A]">
@@ -709,9 +901,7 @@ export function Editor({ imageData }: Props) {
           <div className="w-8 h-8 rounded-lg bg-emerald-500 dark:bg-emerald-400 flex items-center justify-center text-white dark:text-slate-900">
             <ShieldIcon />
           </div>
-          <span className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-            Redactly
-          </span>
+          <span className="text-lg font-semibold text-gray-900 dark:text-slate-100">PixelCloak</span>
         </div>
 
         {/* Center: Actions */}
@@ -730,20 +920,56 @@ export function Editor({ imageData }: Props) {
               const canvas = canvasRef.current
               if (!canvas) return
               domBlocksPromise.then((blocks) => {
-                const scaleX = canvas.width / window.innerWidth
-                const scaleY = canvas.height / window.innerHeight
+                // Determine scale from viewport CSS px → original canvas px
+                const origScale = originalScaleRef.current ?? {
+                  x: canvas.width / window.innerWidth,
+                  y: canvas.height / window.innerHeight,
+                }
+                const cropBounds = appliedCropRef.current
+
+                // Convert all blocks to original canvas px
+                let detectionBlocks: DOMTextBlock[] = blocks.map((b) => ({
+                  text: b.text,
+                  rect: {
+                    x: b.rect.x * origScale.x,
+                    y: b.rect.y * origScale.y,
+                    width: b.rect.width * origScale.x,
+                    height: b.rect.height * origScale.y,
+                  },
+                }))
+
+                // Filter and clip to crop region (in original canvas px), then shift to crop-relative
+                if (cropBounds !== null) {
+                  const result: DOMTextBlock[] = []
+                  const cLeft = cropBounds.x
+                  const cTop = cropBounds.y
+                  const cRight = cropBounds.x + cropBounds.width
+                  const cBottom = cropBounds.y + cropBounds.height
+                  for (const block of detectionBlocks) {
+                    const bLeft = block.rect.x
+                    const bTop = block.rect.y
+                    const bRight = block.rect.x + block.rect.width
+                    const bBottom = block.rect.y + block.rect.height
+                    if (bRight <= cLeft || bBottom <= cTop || bLeft >= cRight || bTop >= cBottom) continue
+                    const clLeft = Math.max(bLeft, cLeft)
+                    const clTop = Math.max(bTop, cTop)
+                    const clRight = Math.min(bRight, cRight)
+                    const clBottom = Math.min(bBottom, cBottom)
+                    const w = clRight - clLeft
+                    const h = clBottom - clTop
+                    if (w <= 0 || h <= 0) continue
+                    result.push({ ...block, rect: { x: clLeft - cLeft, y: clTop - cTop, width: w, height: h } })
+                  }
+                  detectionBlocks = result
+                }
+
                 const enabledTypes = (Object.keys(detectionEnabled) as DetectionType[]).filter(
                   (key) => detectionEnabled[key],
                 )
-                const boxes = detectSensitiveBlocks(blocks, enabledTypes)
+                const boxes = detectSensitiveBlocks(detectionBlocks, enabledTypes)
                 for (const box of boxes) {
-                  addRedaction({
-                    x: box.x * scaleX,
-                    y: box.y * scaleY,
-                    width: box.width * scaleX,
-                    height: box.height * scaleY,
-                    source: 'auto',
-                  })
+                  // Coordinates are already in canvas px — no further scaling needed
+                  addRedaction({ x: box.x, y: box.y, width: box.width, height: box.height, source: 'auto' })
                 }
                 if (isPremium) {
                   chrome.storage.local.get('customDetectionPatterns').then((data) => {
@@ -755,15 +981,9 @@ export function Editor({ imageData }: Props) {
                       } catch {
                         continue
                       }
-                      for (const block of blocks) {
+                      for (const block of detectionBlocks) {
                         if (re.test(block.text)) {
-                          addRedaction({
-                            x: block.rect.x * scaleX,
-                            y: block.rect.y * scaleY,
-                            width: block.rect.width * scaleX,
-                            height: block.rect.height * scaleY,
-                            source: 'auto',
-                          })
+                          addRedaction({ x: block.rect.x, y: block.rect.y, width: block.rect.width, height: block.rect.height, source: 'auto' })
                         }
                       }
                     }
@@ -812,6 +1032,7 @@ export function Editor({ imageData }: Props) {
           >
             Reset
           </button>
+
         </div>
 
         {/* Right: Crop controls or Download + Settings */}
@@ -845,36 +1066,63 @@ export function Editor({ imageData }: Props) {
             </div>
           ) : (
             <>
-              <button
-                type="button"
-                disabled={!workingImageData}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150
-                  ${workingImageData
-                    ? 'bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 hover:scale-[1.02]'
-                    : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-600 cursor-not-allowed'
-                  }`}
-                onClick={() => {
-                  const img = imageRef.current
-                  if (!img) return
-                  canExport().then(({ allowed }) => {
-                    if (!allowed) {
-                      setExportError('Free limit reached. Upgrade to Pro for unlimited exports.')
-                      return
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!workingImageData}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150
+                    ${workingImageData
+                      ? 'bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 hover:scale-[1.02]'
+                      : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-600 cursor-not-allowed'
+                    }`}
+                  onClick={() => {
+                    const img = imageRef.current
+                    if (!img) return
+                    canExport().then(({ allowed }) => {
+                      if (!allowed) {
+                        setIsUpgradeModalOpen(true)
+                        return
+                      }
+                      setSelectedId(null)
+                      setExportError(null)
+                      const dataUrl = exportRedactedImage(img)
+                      const a = document.createElement('a')
+                      a.href = dataUrl
+                      a.download = 'redacted.png'
+                      a.click()
+                      recordExport()
+                    })
+                  }}
+                >
+                  <DownloadIcon />
+                  Download
+                </button>
+                <button
+                  type="button"
+                  disabled={!workingImageData}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all duration-150
+                    ${workingImageData
+                      ? 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 hover:scale-[1.02]'
+                      : 'border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-600 cursor-not-allowed'
+                    }`}
+                  onClick={async () => {
+                    const img = imageRef.current
+                    if (!img) return
+                    try {
+                      const dataUrl = exportRedactedImage(img)
+                      const res = await fetch(dataUrl)
+                      const blob = await res.blob()
+                      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+                      setCopySuccess(true)
+                      setTimeout(() => setCopySuccess(false), 2000)
+                    } catch {
+                      setExportError('Failed to copy to clipboard.')
                     }
-                    setSelectedId(null)
-                    setExportError(null)
-                    const dataUrl = exportRedactedImage(img)
-                    const a = document.createElement('a')
-                    a.href = dataUrl
-                    a.download = 'redacted.png'
-                    a.click()
-                    recordExport()
-                  })
-                }}
-              >
-                <DownloadIcon />
-                Download
-              </button>
+                  }}
+                >
+                  Copy
+                </button>
+              </div>
               {exportError && (
                 <p className="text-xs text-red-500 dark:text-red-400 max-w-[200px] text-right leading-tight">
                   {exportError}
@@ -894,6 +1142,27 @@ export function Editor({ imageData }: Props) {
         </div>
       </header>
 
+      {/* Upgrade banner — free users only, dismissible */}
+      {!isPremium && !bannerDismissed && (
+        <div className="flex items-center justify-between gap-3 px-6 py-2 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-100 dark:border-emerald-900/60">
+          <button
+            type="button"
+            className="text-sm text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 transition-colors text-left"
+            onClick={openPricing}
+          >
+            ✨ Upgrade to Pro for unlimited exports
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            className="shrink-0 text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 transition-colors"
+            onClick={() => setBannerDismissed(true)}
+          >
+            <XIcon />
+          </button>
+        </div>
+      )}
+
       {/* Body */}
       <main className="flex flex-1 overflow-hidden">
         {/* Canvas area */}
@@ -907,6 +1176,7 @@ export function Editor({ imageData }: Props) {
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
               onMouseLeave={handleMouseLeave}
+              onContextMenu={(e) => e.preventDefault()}
             />
           </div>
         </div>
@@ -938,33 +1208,105 @@ export function Editor({ imageData }: Props) {
 
                 <div className="space-y-4">
                   {PREMIUM_DETECTION.map(({ label, key }) => (
-                    <label key={key} className="flex items-center gap-3 opacity-60 cursor-not-allowed">
+                    <div
+                      key={key}
+                      className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
+                      title="Available in PixelCloak Pro"
+                      onClick={openPricing}
+                    >
                       <input
                         type="checkbox"
                         checked={detectionEnabled[key]}
-                        disabled
-                        className="w-4 h-4 rounded border border-gray-300 dark:border-slate-600"
+                        readOnly
+                        className="w-4 h-4 rounded border border-gray-300 dark:border-slate-600 pointer-events-none"
                       />
-                      <span className="text-sm font-medium text-gray-600 dark:text-slate-400 flex items-center gap-2">
+                      <span className="text-sm font-medium text-gray-600 dark:text-slate-400 flex items-center gap-2 group-hover/lock:text-gray-900 dark:group-hover/lock:text-slate-100 transition-colors">
                         {label}
                         <LockIcon />
                       </span>
-                    </label>
+                    </div>
                   ))}
                 </div>
               </div>
 
+              {/* Custom Regex */}
               <div className="border-t border-gray-200 dark:border-slate-700 pt-4 mt-2">
                 {isPremium ? (
-                  <p className="text-sm font-medium text-gray-900 dark:text-slate-100">
-                    <span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>
-                    {' • Unlimited downloads'}
-                  </p>
+                  <div className="space-y-3">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide">Custom Regex</p>
+                    <input
+                      type="text"
+                      placeholder="sk_live_[0-9a-zA-Z]{24}"
+                      value={sidebarRegex}
+                      onChange={(e) => { setSidebarRegex(e.target.value); setSidebarRegexError(null) }}
+                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600
+                        bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 font-mono
+                        placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    {sidebarRegexError && (
+                      <p className="text-xs text-red-500 dark:text-red-400">{sidebarRegexError}</p>
+                    )}
+                    <button
+                      type="button"
+                      className="w-full px-4 py-2 rounded-lg text-sm font-medium
+                        bg-emerald-500 hover:bg-emerald-600 text-white
+                        dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
+                        transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={!sidebarRegex.trim()}
+                      onClick={handleAddSidebarPattern}
+                    >
+                      Add Pattern
+                    </button>
+                    {customPatterns.length > 0 && (
+                      <p className="text-xs text-gray-500 dark:text-slate-400">
+                        {customPatterns.length} pattern{customPatterns.length !== 1 ? 's' : ''} — manage in Settings
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    className="flex items-start gap-3 cursor-pointer group"
+                    title="Available in PixelCloak Pro"
+                    onClick={openPricing}
+                  >
+                    <div className="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center text-gray-400 dark:text-slate-500">
+                      <LockIcon />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-600 dark:text-slate-400 group-hover:text-gray-900 dark:group-hover:text-slate-100 transition-colors">
+                        Custom Regex <span className="text-xs font-normal text-gray-400 dark:text-slate-500">(Pro)</span>
+                      </p>
+                      <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">
+                        Detect patterns specific to your workflow
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Plan + Shortcut */}
+              <div className="border-t border-gray-200 dark:border-slate-700 pt-4 mt-2">
+                {isPremium ? (
+                  <>
+                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap">
+                      {'Plan: '}<span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>{' (Unlimited downloads)'}
+                    </p>
+                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-1.5">
+                      Shortcut: {captureShortcut ?? 'Alt + Shift + S'}
+                    </p>
+                  </>
                 ) : (
                   <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate mb-3">
-                      <span className="font-semibold">Free</span>
-                      {usageInfo !== null && ` • ${Math.max(0, usageInfo.limit - usageInfo.count)}/${usageInfo.limit} left today`}
+                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap mb-1">
+                      {'Plan: '}<span className="font-semibold">Free</span>
+                      {usageInfo !== null && (
+                        usageInfo.count >= usageInfo.limit
+                          ? ' (Daily limit reached)'
+                          : ` (${usageInfo.limit - usageInfo.count}/${usageInfo.limit} left today)`
+                      )}
+                    </p>
+                    <p className="text-xs text-gray-400 dark:text-slate-500 mb-3">
+                      Shortcut: {captureShortcut ?? 'Alt + Shift + S'}
                     </p>
                     <button
                       type="button"
@@ -972,7 +1314,7 @@ export function Editor({ imageData }: Props) {
                         bg-emerald-500 hover:bg-emerald-600 text-white
                         dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
                         transition-all duration-150"
-                      onClick={() => chrome.runtime.openOptionsPage()}
+                      onClick={() => setIsUpgradeModalOpen(true)}
                     >
                       Upgrade to Pro
                     </button>
@@ -1025,6 +1367,18 @@ export function Editor({ imageData }: Props) {
         </aside>
       </main>
 
+      {/* Toasts */}
+      {captureToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-gray-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg pointer-events-none">
+          Screenshot captured
+        </div>
+      )}
+      {copySuccess && !captureToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-gray-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg pointer-events-none">
+          Image copied to clipboard
+        </div>
+      )}
+
       {/* Settings Modal */}
       {isSettingsOpen && (
         <div
@@ -1040,10 +1394,11 @@ export function Editor({ imageData }: Props) {
               <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Settings</h2>
               <button
                 type="button"
-                className="px-4 py-1.5 rounded-lg text-sm font-medium border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 hover:border-gray-300 transition-all duration-150"
+                className="p-1.5 rounded-lg text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700 transition-all duration-150"
                 onClick={() => setIsSettingsOpen(false)}
+                aria-label="Close settings"
               >
-                Close
+                <XIcon />
               </button>
             </div>
 
@@ -1125,19 +1480,41 @@ export function Editor({ imageData }: Props) {
                     </label>
                   ))}
                   {PREMIUM_DETECTION.map(({ label, key }) => (
-                    <label key={key} className="flex items-center gap-3 opacity-60 cursor-not-allowed">
+                    <div
+                      key={key}
+                      className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
+                      title="Available in PixelCloak Pro"
+                      onClick={openPricing}
+                    >
                       <input
                         type="checkbox"
                         checked={detectionEnabled[key]}
-                        disabled
-                        className="w-4 h-4"
+                        readOnly
+                        className="w-4 h-4 pointer-events-none"
                       />
-                      <span className="text-sm text-gray-600 dark:text-slate-400 flex items-center gap-2">
+                      <span className="text-sm text-gray-600 dark:text-slate-400 flex items-center gap-2 group-hover/lock:text-gray-900 dark:group-hover/lock:text-slate-100 transition-colors">
                         {label}
                         <LockIcon />
                       </span>
-                    </label>
+                    </div>
                   ))}
+                </div>
+              </div>
+
+              {/* Capture Shortcut */}
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">Capture Shortcut</h3>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-mono text-gray-900 dark:text-slate-100">
+                    {captureShortcut ?? 'Alt + Shift + S'}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-xs text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 transition-colors"
+                    onClick={() => { setIsSettingsOpen(false); chrome.runtime.openOptionsPage() }}
+                  >
+                    Change in Settings
+                  </button>
                 </div>
               </div>
 
@@ -1195,9 +1572,21 @@ export function Editor({ imageData }: Props) {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-sm text-gray-500 dark:text-slate-400">
-                    Upgrade to Pro to add custom regex detection patterns.
-                  </p>
+                  <div className="space-y-3">
+                    <p className="text-sm text-gray-500 dark:text-slate-400">
+                      Upgrade to Pro to add custom regex detection patterns.
+                    </p>
+                    <button
+                      type="button"
+                      className="w-full px-4 py-2 rounded-lg text-sm font-medium
+                        bg-emerald-500 hover:bg-emerald-600 text-white
+                        dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
+                        transition-all duration-150"
+                      onClick={openPricing}
+                    >
+                      Upgrade to Pro
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1205,6 +1594,9 @@ export function Editor({ imageData }: Props) {
           </div>
         </div>
       )}
+
+      {isUpgradeModalOpen && <UpgradeModal onClose={() => setIsUpgradeModalOpen(false)} />}
+      {isWelcomeOpen && <WelcomeModal onClose={() => setIsWelcomeOpen(false)} />}
     </div>
   )
 }

@@ -1,6 +1,15 @@
+import { ensureDeviceId, verifyOnStartup } from './core/premiumGate'
+
 const DEBUG = false
 
-chrome.runtime.onInstalled.addListener(() => {})
+chrome.runtime.onInstalled.addListener(() => {
+  void ensureDeviceId()
+  void verifyOnStartup()
+})
+
+chrome.runtime.onStartup.addListener(() => {
+  void verifyOnStartup()
+})
 
 function extractDOMBlocks(): { text: string; rect: { x: number; y: number; width: number; height: number } }[] {
   const results: { text: string; rect: { x: number; y: number; width: number; height: number } }[] = []
@@ -54,19 +63,17 @@ chrome.runtime.onConnect.addListener((port) => {
 
     const data = pendingData.get(msg.token)
     if (data) {
-      if (DEBUG) console.log('[Redactly] Sending data for token:', msg.token)
+      if (DEBUG) console.log('[PixelCloak] Sending data for token:', msg.token)
       port.postMessage({ type: 'EDITOR_DATA', payload: data })
       pendingData.delete(msg.token)
     } else {
-      console.error('[Redactly] No data found for token:', msg.token)
+      console.error('[PixelCloak] No data found for token:', msg.token)
       port.postMessage({ type: 'EDITOR_ERROR', message: 'No data for token' })
     }
   })
 })
 
-chrome.runtime.onMessage.addListener((message, _sender) => {
-  if (message.type !== 'CAPTURE_VISIBLE_TAB') return
-
+function captureCurrentTab() {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const tab = tabs[0]
     if (tab?.id === undefined || tab.windowId === undefined) return
@@ -88,10 +95,18 @@ chrome.runtime.onMessage.addListener((message, _sender) => {
 
           const editorUrl =
             chrome.runtime.getURL(`src/editor/index.html?token=${token}`)
-          if (DEBUG) console.log('[Redactly] Opening editor:', editorUrl)
+          if (DEBUG) console.log('[PixelCloak] Opening editor:', editorUrl)
           chrome.tabs.create({ url: editorUrl })
         })
       },
     )
   })
+}
+
+chrome.runtime.onMessage.addListener((message, _sender) => {
+  if (message.type === 'CAPTURE_VISIBLE_TAB') captureCurrentTab()
+})
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command === 'capture-redactly') captureCurrentTab()
 })

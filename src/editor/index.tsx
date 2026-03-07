@@ -35,7 +35,7 @@ if (token) {
 
   port.onMessage.addListener((msg: { type: string; payload?: { image: string; domBlocks: DOMTextBlock[] }; message?: string }) => {
     if (msg.type === 'EDITOR_DATA' && msg.payload) {
-      if (DEBUG) console.log('[Redactly] Data received, blocks:', msg.payload.domBlocks.length)
+      if (DEBUG) console.log('[PixelCloak] Data received, blocks:', msg.payload.domBlocks.length)
       domBlocksResolve(msg.payload.domBlocks)
       root.render(
         <StrictMode>
@@ -43,11 +43,11 @@ if (token) {
         </StrictMode>,
       )
     } else if (msg.type === 'EDITOR_ERROR') {
-      console.error('[Redactly] Editor error:', msg.message)
+      console.error('[PixelCloak] Editor error:', msg.message)
     }
   })
 
   port.postMessage({ type: 'EDITOR_HELLO', token })
 } else {
-  console.error('[Redactly] No token in URL')
+  console.error('[PixelCloak] No token in URL')
 }

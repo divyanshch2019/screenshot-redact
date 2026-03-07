@@ -1,0 +1,199 @@
+import Link from 'next/link'
+import { Check, Copy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import Button from '../../components/Button'
+import Card from '../../components/Card'
+import Container from '../../components/Container'
+import Header from '../../components/Header'
+
+interface License {
+  plan: string
+  licenseKey: string | null
+  licenseLast4: string
+  status: string
+  maxDevices: number
+}
+
+type LoadState = 'idle' | 'loading' | 'no-auth' | 'loaded' | 'error' | 'no-license'
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
+
+export default function LicensePage() {
+  const [state, setState] = useState<LoadState>('idle')
+  const [license, setLicense] = useState<License | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  const load = () => {
+    const token = localStorage.getItem('sb-token')
+    if (!token) {
+      setState('no-auth')
+      return
+    }
+
+    setState('loading')
+    fetch(`${API_URL}/functions/v1/account-license`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (res.status === 404) {
+          setState('no-license')
+          return
+        }
+        if (!res.ok) throw new Error(`${res.status}`)
+        const data = (await res.json()) as License
+        setLicense(data)
+        setState('loaded')
+      })
+      .catch(() => setState('error'))
+  }
+
+  useEffect(() => { load() }, [])
+
+  const handleCopy = () => {
+    const key = license?.licenseKey
+    if (!key) return
+    navigator.clipboard.writeText(key).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <Header />
+
+      <section className="py-16">
+        <Container>
+          <div className="max-w-[618px]">
+            <div className="flex items-center gap-3 mb-8">
+              <Link
+                href="/account"
+                className="text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+              >
+                ← Account
+              </Link>
+              <span className="text-zinc-300 dark:text-zinc-700">/</span>
+              <h1 className="text-2xl font-semibold">License</h1>
+            </div>
+
+            {state === 'loading' && (
+              <p className="text-sm text-zinc-400 dark:text-zinc-600">Loading…</p>
+            )}
+
+            {state === 'no-auth' && (
+              <Card className="text-center py-12">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
+                  Sign in to view your license.
+                </p>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors duration-150"
+                >
+                  Sign in
+                </Link>
+              </Card>
+            )}
+
+            {state === 'no-license' && (
+              <Card className="text-center py-12">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
+                  No active license found.
+                </p>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors duration-150"
+                >
+                  Upgrade to Pro
+                </Link>
+              </Card>
+            )}
+
+            {state === 'error' && (
+              <Card>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
+                  Something went wrong loading your license.
+                </p>
+                <button
+                  onClick={load}
+                  className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
+                >
+                  Try again
+                </button>
+              </Card>
+            )}
+
+            {state === 'loaded' && license && (
+              <div className="space-y-4">
+                {/* License key card */}
+                <Card>
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
+                    License key
+                  </p>
+
+                  {license.licenseKey ? (
+                    <>
+                      {/* Full key display */}
+                      <div className="flex items-center justify-between gap-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg px-4 py-3 mb-4">
+                        <span className="font-mono text-sm tracking-widest text-zinc-700 dark:text-zinc-300 break-all">
+                          {license.licenseKey}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleCopy}
+                          aria-label="Copy license key"
+                          className="shrink-0"
+                        >
+                          {copied ? (
+                            <Check size={15} className="text-emerald-500" />
+                          ) : (
+                            <Copy size={15} />
+                          )}
+                          {copied ? 'Copied' : 'Copy'}
+                        </Button>
+                      </div>
+
+                      <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
+                        Store this key securely. You will use it to activate PixelCloak Pro in
+                        the extension under Settings → Activate License.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                      License key not available. Contact support.
+                    </p>
+                  )}
+                </Card>
+
+                {/* License details */}
+                <Card>
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
+                    Details
+                  </p>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-zinc-500 dark:text-zinc-400">Plan</span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 capitalize">
+                        {license.plan}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-zinc-500 dark:text-zinc-400">Status</span>
+                      <span className="text-sm font-medium capitalize">{license.status}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-zinc-500 dark:text-zinc-400">
+                        Max devices
+                      </span>
+                      <span className="text-sm font-medium">{license.maxDevices}</span>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+            )}
+          </div>
+        </Container>
+      </section>
+    </div>
+  )
+}

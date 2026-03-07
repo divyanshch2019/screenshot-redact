@@ -1,0 +1,232 @@
+import Stripe from 'https://esm.sh/stripe@14'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { encryptLicense } from '../_shared/crypto.ts'
+
+// Generate a cryptographically random license key in the format RDX-XXXX-XXXX-XXXX.
+// Each segment is 4 uppercase alphanumeric characters drawn from a 36-char alphabet.
+function generateLicenseKey(): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  const segments: string[] = []
+
+  for (let i = 0; i < 3; i++) {
+    let segment = ''
+    for (let j = 0; j < 4; j++) {
+      segment += alphabet[bytes[i * 4 + j] % alphabet.length]
+    }
+    segments.push(segment)
+  }
+
+  return `RDX-${segments.join('-')}`
+}
+
+async function sha256hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input)
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+function json(data: unknown, status: number): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+async function sendPurchaseEmail(
+  to: string,
+  resendKey: string,
+  fromEmail: string,
+): Promise<void> {
+  const html = `
+<!DOCTYPE html>
+<html>
+<body style="font-family: sans-serif; color: #18181b; max-width: 480px; margin: 0 auto; padding: 32px 16px;">
+  <p style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Your PixelCloak Pro purchase is confirmed</p>
+  <p style="color: #52525b; margin-bottom: 24px;">
+    Thank you for your purchase. Your PixelCloak Pro license is ready and waiting for you.
+  </p>
+  <p style="font-weight: 500; margin-bottom: 8px;">To retrieve your license key:</p>
+  <ol style="color: #52525b; padding-left: 20px; margin-bottom: 24px;">
+    <li style="margin-bottom: 6px;">Go to <a href="https://pixelcloak.app/login" style="color: #10b981;">pixelcloak.app/login</a></li>
+    <li style="margin-bottom: 6px;">Sign in with the email address you used at checkout</li>
+    <li style="margin-bottom: 6px;">Navigate to <strong>Account → License</strong></li>
+  </ol>
+  <p style="color: #52525b; margin-bottom: 24px;">
+    Your full license key is displayed on that page. Copy it and enter it in the PixelCloak
+    extension under Settings to activate Pro.
+  </p>
+  <p style="color: #71717a; font-size: 13px;">
+    Questions? Reply to this email and we'll help you out.
+  </p>
+  <p style="color: #71717a; font-size: 13px; margin-top: 32px;">— The PixelCloak Team</p>
+</body>
+</html>`.trim()
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${resendKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to,
+      subject: 'Your PixelCloak Pro purchase is confirmed',
+      html,
+    }),
+  })
+
+  if (!res.ok) {
+    const body = await res.text()
+    console.error('Failed to send purchase confirmation email:', res.status, body)
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== 'POST') {
+    return json({ error: 'Method not allowed' }, 405)
+  }
+
+  const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
+  const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
+
+  if (!stripeKey || !webhookSecret) {
+    console.error('Missing STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET')
+    return json({ error: 'INTERNAL_ERROR' }, 500)
+  }
+
+  const encryptionKey = Deno.env.get('LICENSE_ENCRYPTION_KEY')
+  if (!encryptionKey) {
+    console.error('Missing LICENSE_ENCRYPTION_KEY')
+    return json({ error: 'INTERNAL_ERROR' }, 500)
+  }
+
+  const sig = req.headers.get('stripe-signature')
+  if (!sig) {
+    return json({ error: 'Missing stripe-signature header' }, 400)
+  }
+
+  // Raw body must be read before any parsing — Stripe verifies the exact bytes.
+  const rawBody = await req.text()
+
+  const stripe = new Stripe(stripeKey, { apiVersion: '2024-06-20' })
+
+  // Step 1: Verify webhook signature. Reject immediately if invalid.
+  let event: Stripe.Event
+  try {
+    event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret)
+  } catch (err) {
+    console.error('Stripe signature verification failed:', err)
+    return json({ error: 'Invalid signature' }, 400)
+  }
+
+  // Only checkout.session.completed triggers license generation.
+  // All other event types are acknowledged and ignored.
+  if (event.type !== 'checkout.session.completed') {
+    return json({ received: true }, 200)
+  }
+
+  const session = event.data.object as Stripe.Checkout.Session
+
+  const supabase = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  )
+
+  try {
+    // Step 2: Idempotency check — if this event was already processed, skip it.
+    // We check first and insert last so that a failed license write allows Stripe to retry.
+    const { data: existingEvent } = await supabase
+      .from('webhook_events')
+      .select('id')
+      .eq('provider', 'stripe')
+      .eq('event_id', event.id)
+      .single()
+
+    if (existingEvent) {
+      console.log('Event already processed, skipping:', event.id)
+      return json({ received: true }, 200)
+    }
+
+    // Step 3: Extract payment details from the completed session.
+    const customerEmail = session.customer_details?.email ?? session.customer_email ?? null
+    const paymentIntentId =
+      typeof session.payment_intent === 'string'
+        ? session.payment_intent
+        : (session.payment_intent as Stripe.PaymentIntent | null)?.id ?? session.id
+
+    // Step 4: Try to link the license to an existing user account by email.
+    // If the buyer has no account yet, user_id remains null — they can link later.
+    let userId: string | null = null
+    if (customerEmail) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('email', customerEmail)
+        .single()
+
+      if (profile) {
+        userId = profile.id as string
+      }
+    }
+
+    // Step 5: Generate license key, hash it, and encrypt it for retrieval.
+    // The raw key is never logged or stored in plaintext.
+    const licenseKey = generateLicenseKey()
+    const licenseKeyHash = await sha256hex(licenseKey)
+    const licenseKeyLast4 = licenseKey.slice(-4) // last segment, e.g. "EFGH"
+    const licenseKeyEncrypted = await encryptLicense(licenseKey, encryptionKey)
+
+    // Step 6: Insert license record.
+    const { error: licenseError } = await supabase.from('licenses').insert({
+      user_id: userId,
+      license_key_hash: licenseKeyHash,
+      license_key_last4: licenseKeyLast4,
+      license_key_encrypted: licenseKeyEncrypted,
+      plan: 'pro',
+      status: 'active',
+    })
+
+    if (licenseError) {
+      console.error('Failed to insert license:', licenseError)
+      // Do NOT mark event as processed — let Stripe retry.
+      return json({ error: 'INTERNAL_ERROR' }, 500)
+    }
+
+    // Step 7: Insert billing order record.
+    await supabase.from('billing_orders').insert({
+      user_id: userId,
+      provider: 'stripe',
+      provider_order_id: paymentIntentId,
+      amount: session.amount_total,
+      currency: session.currency,
+      status: 'completed',
+    })
+
+    // Step 8: Mark event as processed. From this point the webhook is idempotent.
+    await supabase.from('webhook_events').insert({
+      provider: 'stripe',
+      event_id: event.id,
+    })
+
+    // Step 9: Send purchase confirmation email if Resend is configured.
+    // Email directs user to log in and retrieve their key — does NOT include the raw key.
+    const resendKey = Deno.env.get('RESEND_API_KEY')
+    const fromEmail = Deno.env.get('EMAIL_FROM') ?? 'noreply@pixelcloak.app'
+    if (resendKey && customerEmail) {
+      await sendPurchaseEmail(customerEmail, resendKey, fromEmail)
+    } else if (!resendKey) {
+      console.warn('RESEND_API_KEY not set — purchase confirmation email not sent')
+    }
+
+    console.log(`License created — customer: ${customerEmail ?? 'unknown'}`)
+
+    return json({ received: true }, 200)
+  } catch (err) {
+    console.error('Webhook processing error:', err)
+    return json({ error: 'INTERNAL_ERROR' }, 500)
+  }
+})

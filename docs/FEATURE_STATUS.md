@@ -1,6 +1,6 @@
-# Redactly — Feature Status Tracker
+# PixelCloak — Feature Status Tracker
 
-Tracks implemented features, premium features, and remaining work for **Redactly Chrome Extension v1.0**.
+Tracks implemented features, premium features, and remaining work for **PixelCloak Chrome Extension v1.0**.
 
 ---
 

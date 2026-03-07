@@ -1,4 +1,4 @@
-# Redactly State Model
+# PixelCloak State Model
 
 ## Zustand UI State
 

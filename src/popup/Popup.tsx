@@ -68,7 +68,7 @@ export function Popup() {
               ? data['usageCount']
               : 0
             : 0
-        const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 3
+        const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 5
         setUsage({ kind: 'free', count, limit })
       })
   }, [])
@@ -80,7 +80,7 @@ export function Popup() {
           <ShieldIcon />
         </div>
         <h1 className="text-base font-semibold text-gray-900 dark:text-slate-100">
-          Redactly
+          PixelCloak
         </h1>
       </header>
 
@@ -103,12 +103,18 @@ export function Popup() {
           {usage === null
             ? '\u00a0'
             : usage.kind === 'premium'
-              ? 'Unlimited (Pro)'
-              : `Free today: ${usage.count} / ${usage.limit}`}
+              ? 'Plan: Pro (Unlimited downloads)'
+              : usage.count >= usage.limit
+              ? 'Plan: Free (Daily limit reached)'
+              : `Plan: Free (${usage.limit - usage.count}/${usage.limit} left today)`}
         </p>
 
         <p className="text-center text-xs text-gray-500 dark:text-slate-400">
           Local processing. No uploads.
+        </p>
+
+        <p className="text-center text-xs text-gray-400 dark:text-slate-500">
+          Capture shortcut: Alt + Shift + S
         </p>
 
         <div className="flex items-center justify-between pt-1">
@@ -126,14 +132,17 @@ export function Popup() {
 
           <button
             type="button"
-            className="flex items-center gap-1.5 text-sm font-medium
+            className="flex flex-col items-end text-sm font-medium
               text-emerald-500 hover:text-emerald-600
               dark:text-emerald-400 dark:hover:text-emerald-300
               transition-all duration-150 hover:-translate-y-px"
             onClick={() => chrome.runtime.openOptionsPage()}
           >
-            <CrownIcon />
-            Upgrade
+            <span className="flex items-center gap-1.5">
+              <CrownIcon />
+              Upgrade to Pro
+            </span>
+            <span className="text-xs font-normal opacity-75 mt-0.5">Unlimited • Custom patterns</span>
           </button>
         </div>
       </main>
