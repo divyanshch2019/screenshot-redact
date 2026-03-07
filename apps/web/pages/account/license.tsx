@@ -5,6 +5,7 @@ import Button from '../../components/Button'
 import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
+import { getAccessToken } from '../../lib/auth'
 
 interface License {
   plan: string
@@ -24,16 +25,16 @@ export default function LicensePage() {
   const [copied, setCopied] = useState(false)
 
   const load = () => {
-    const token = localStorage.getItem('sb-token')
-    if (!token) {
-      setState('no-auth')
-      return
-    }
+    getAccessToken().then((token) => {
+      if (!token) {
+        setState('no-auth')
+        return
+      }
 
-    setState('loading')
-    fetch(`${API_URL}/functions/v1/account-license`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+      setState('loading')
+      fetch(`${API_URL}/functions/v1/account-license`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       .then(async (res) => {
         if (res.status === 404) {
           setState('no-license')
@@ -45,6 +46,7 @@ export default function LicensePage() {
         setState('loaded')
       })
       .catch(() => setState('error'))
+    })
   }
 
   useEffect(() => { load() }, [])

@@ -6,6 +6,8 @@ import Card from '../components/Card'
 import Container from '../components/Container'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
+import { getAccessToken } from '../lib/auth'
+import { supabase } from '../lib/supabase'
 
 const FREE_FEATURES = [
   '3 exports per day',
@@ -31,7 +33,9 @@ export default function Pricing() {
   const [error, setError] = useState<string | null>(null)
 
   const handleUpgrade = async () => {
-    const token = localStorage.getItem('sb-token')
+    // Use the live Supabase session rather than a cached localStorage value.
+    // getSession() auto-refreshes expired tokens, so this is always accurate.
+    const token = await getAccessToken()
     if (!token) {
       router.push('/login?redirect=/pricing')
       return
@@ -53,19 +57,23 @@ export default function Pricing() {
       )
 
       if (res.status === 401) {
-        localStorage.removeItem('sb-token')
+        // Session was rejected server-side — sign out fully and re-authenticate.
+        await supabase.auth.signOut()
         router.push('/login?redirect=/pricing')
         return
       }
 
-      if (!res.ok) throw new Error('Failed to create checkout session')
+      if (!res.ok) {
+        setError('Could not start checkout. Please try again.')
+        return
+      }
 
       const data = (await res.json()) as { checkoutUrl?: string }
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl
       }
     } catch {
-      setError('Something went wrong. Please try again.')
+      setError('Network error. Please check your connection and try again.')
     } finally {
       setLoading(false)
     }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/router'
 import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
+import { getAccessToken } from '../../lib/auth'
 
 interface Me {
   id: string
@@ -49,23 +50,24 @@ export default function Account() {
   const [copied, setCopied] = useState(false)
 
   const load = () => {
-    const token = localStorage.getItem('sb-token')
-    if (!token) {
-      setState('no-auth')
-      return
-    }
+    getAccessToken().then((token) => {
+      if (!token) {
+        setState('no-auth')
+        return
+      }
 
-    setState('loading')
-    Promise.all([
-      fetchWithAuth<Me>('/functions/v1/account-me', token),
-      fetchWithAuth<License>('/functions/v1/account-license', token).catch(() => null),
-    ])
-      .then(([meData, licData]) => {
-        setMe(meData)
-        setLicense(licData)
-        setState('loaded')
-      })
-      .catch(() => setState('error'))
+      setState('loading')
+      Promise.all([
+        fetchWithAuth<Me>('/functions/v1/account-me', token),
+        fetchWithAuth<License>('/functions/v1/account-license', token).catch(() => null),
+      ])
+        .then(([meData, licData]) => {
+          setMe(meData)
+          setLicense(licData)
+          setState('loaded')
+        })
+        .catch(() => setState('error'))
+    })
   }
 
   useEffect(() => { load() }, [])
