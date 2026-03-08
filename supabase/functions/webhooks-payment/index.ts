@@ -86,63 +86,66 @@ async function sendPurchaseEmail(
 }
 
 Deno.serve(async (req: Request) => {
-  console.log('[1] Webhook received:', req.method)
-
-  if (req.method !== 'POST') {
-    return json({ error: 'Method not allowed' }, 405)
-  }
-
-  const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
-  const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
-
-  if (!stripeKey || !webhookSecret) {
-    console.error('[1] Missing STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET')
-    return json({ error: 'INTERNAL_ERROR' }, 500)
-  }
-
-  const encryptionKey = Deno.env.get('LICENSE_ENCRYPTION_KEY')
-  if (!encryptionKey) {
-    console.error('[1] Missing LICENSE_ENCRYPTION_KEY')
-    return json({ error: 'INTERNAL_ERROR' }, 500)
-  }
-
-  const sig = req.headers.get('stripe-signature')
-  console.log('[2] Stripe signature present:', !!sig)
-  if (!sig) {
-    return json({ error: 'Missing stripe-signature header' }, 400)
-  }
-
-  // Raw body must be read before any parsing — Stripe verifies the exact bytes.
-  const rawBody = await req.text()
-
-  const stripe = new Stripe(stripeKey, { apiVersion: '2024-06-20' })
-
-  // Step 1: Verify webhook signature. Reject immediately if invalid.
-  let event: Stripe.Event
   try {
-    event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret)
-    console.log('[3] Stripe signature verified')
-  } catch (err) {
-    console.error('[3] Stripe signature verification failed:', err)
-    return json({ error: 'Invalid signature' }, 400)
-  }
+    console.log('[1] Webhook received:', req.method)
 
-  console.log('[4] Event type:', event.type)
+    if (req.method !== 'POST') {
+      return json({ error: 'Method not allowed' }, 405)
+    }
 
-  // Only checkout.session.completed triggers license generation.
-  // All other event types are acknowledged and ignored.
-  if (event.type !== 'checkout.session.completed') {
-    return json({ received: true }, 200)
-  }
+    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
+    const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
 
-  const session = event.data.object as Stripe.Checkout.Session
+    if (!stripeKey || !webhookSecret) {
+      console.error('[1] Missing STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET')
+      return json({ error: 'INTERNAL_ERROR' }, 500)
+    }
 
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  )
+    const encryptionKey = Deno.env.get('LICENSE_ENCRYPTION_KEY')
+    if (!encryptionKey) {
+      console.error('[1] Missing LICENSE_ENCRYPTION_KEY')
+      return json({ error: 'INTERNAL_ERROR' }, 500)
+    }
 
-  try {
+    const sig = req.headers.get('stripe-signature')
+    console.log('[2] Stripe signature present:', !!sig)
+    if (!sig) {
+      return json({ error: 'Missing stripe-signature header' }, 400)
+    }
+
+    // Raw body must be read before any parsing — Stripe verifies the exact bytes.
+    const rawBody = await req.text()
+    console.log('[2] Raw body length:', rawBody.length)
+
+    const stripe = new Stripe(stripeKey, { apiVersion: '2024-06-20' })
+
+    // Step 1: Verify webhook signature. Reject immediately if invalid.
+    let event: Stripe.Event
+    try {
+      event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret)
+      console.log('[3] Stripe signature verified')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error('[3] Stripe signature verification failed:', msg)
+      return new Response(JSON.stringify({ error: 'Invalid signature', message: msg }), { status: 400 })
+    }
+
+    console.log('[4] Event type:', event.type)
+
+    // Only checkout.session.completed triggers license generation.
+    // All other event types are acknowledged and ignored.
+    if (event.type !== 'checkout.session.completed') {
+      return json({ received: true }, 200)
+    }
+
+    const session = event.data.object as Stripe.Checkout.Session
+    console.log('[4] Session ID:', session.id)
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+
     // Step 2: Idempotency check — if this event was already processed, skip it.
     // We check first and insert last so that a failed license write allows Stripe to retry.
     const { data: existingEvent, error: idempotencyError } = await supabase
@@ -154,7 +157,7 @@ Deno.serve(async (req: Request) => {
 
     if (idempotencyError && idempotencyError.code !== 'PGRST116') {
       console.error('[2] Idempotency check failed:', idempotencyError)
-      return json({ error: 'INTERNAL_ERROR' }, 500)
+      return new Response(JSON.stringify({ error: 'INTERNAL_ERROR', message: idempotencyError.message }), { status: 500 })
     }
 
     if (existingEvent) {
@@ -199,6 +202,7 @@ Deno.serve(async (req: Request) => {
     console.log('[6] License key generated, last4:', licenseKeyLast4)
 
     // Step 6: Insert license record.
+    console.log('[7] DB insert start — licenses')
     const { error: licenseError } = await supabase.from('licenses').insert({
       user_id: userId,
       license_key_hash: licenseKeyHash,
@@ -211,12 +215,13 @@ Deno.serve(async (req: Request) => {
     if (licenseError) {
       console.error('[7] Failed to insert license:', licenseError)
       // Do NOT mark event as processed — let Stripe retry.
-      return json({ error: 'INTERNAL_ERROR' }, 500)
+      return new Response(JSON.stringify({ error: 'INTERNAL_ERROR', message: licenseError.message }), { status: 500 })
     }
 
     console.log('[7] License inserted successfully')
 
     // Step 7: Insert billing order record.
+    console.log('[7] DB insert start — billing_orders')
     const { error: orderError } = await supabase.from('billing_orders').insert({
       user_id: userId,
       provider: 'stripe',
@@ -248,8 +253,12 @@ Deno.serve(async (req: Request) => {
     }
 
     return json({ received: true }, 200)
+
   } catch (err) {
-    console.error('Webhook processing error:', err)
-    return json({ error: 'INTERNAL_ERROR' }, 500)
+    const msg = err instanceof Error ? err.message : String(err)
+    const stack = err instanceof Error ? err.stack : undefined
+    console.error('Webhook failure:', msg)
+    console.error('Stack:', stack)
+    return new Response(JSON.stringify({ error: 'Webhook failed', message: msg }), { status: 500 })
   }
 })
