@@ -1,6 +1,5 @@
 import Stripe from 'https://esm.sh/stripe@14'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { encryptLicense } from '../_shared/crypto.ts'
 
 // Generate a cryptographically random license key in the format RDX-XXXX-XXXX-XXXX.
 // Each segment is 4 uppercase alphanumeric characters drawn from a 36-char alphabet.
@@ -39,6 +38,7 @@ async function sendPurchaseEmail(
   to: string,
   resendKey: string,
   fromEmail: string,
+  licenseKey: string,
 ): Promise<void> {
   const html = `
 <!DOCTYPE html>
@@ -46,17 +46,19 @@ async function sendPurchaseEmail(
 <body style="font-family: sans-serif; color: #18181b; max-width: 480px; margin: 0 auto; padding: 32px 16px;">
   <p style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Your PixelCloak Pro purchase is confirmed</p>
   <p style="color: #52525b; margin-bottom: 24px;">
-    Thank you for your purchase. Your PixelCloak Pro license is ready and waiting for you.
+    Thank you for your purchase. Here is your PixelCloak Pro license key:
   </p>
-  <p style="font-weight: 500; margin-bottom: 8px;">To retrieve your license key:</p>
+  <div style="background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px 20px; margin-bottom: 24px;">
+    <p style="font-family: monospace; font-size: 18px; letter-spacing: 0.1em; color: #18181b; margin: 0;">${licenseKey}</p>
+  </div>
+  <p style="font-weight: 500; margin-bottom: 8px;">To activate PixelCloak Pro:</p>
   <ol style="color: #52525b; padding-left: 20px; margin-bottom: 24px;">
-    <li style="margin-bottom: 6px;">Go to <a href="https://pixelcloak.app/login" style="color: #10b981;">pixelcloak.app/login</a></li>
-    <li style="margin-bottom: 6px;">Sign in with the email address you used at checkout</li>
-    <li style="margin-bottom: 6px;">Navigate to <strong>Account → License</strong></li>
+    <li style="margin-bottom: 6px;">Open the PixelCloak extension</li>
+    <li style="margin-bottom: 6px;">Go to <strong>Settings → Activate License</strong></li>
+    <li style="margin-bottom: 6px;">Paste your license key and click Activate</li>
   </ol>
-  <p style="color: #52525b; margin-bottom: 24px;">
-    Your full license key is displayed on that page. Copy it and enter it in the PixelCloak
-    extension under Settings to activate Pro.
+  <p style="color: #71717a; font-size: 13px;">
+    Save this email — your license key is not stored and cannot be retrieved later.
   </p>
   <p style="color: #71717a; font-size: 13px;">
     Questions? Reply to this email and we'll help you out.
@@ -98,12 +100,6 @@ Deno.serve(async (req: Request) => {
 
     if (!stripeKey || !webhookSecret) {
       console.error('[1] Missing STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET')
-      return json({ error: 'INTERNAL_ERROR' }, 500)
-    }
-
-    const encryptionKey = Deno.env.get('LICENSE_ENCRYPTION_KEY')
-    if (!encryptionKey) {
-      console.error('[1] Missing LICENSE_ENCRYPTION_KEY')
       return json({ error: 'INTERNAL_ERROR' }, 500)
     }
 
@@ -192,13 +188,12 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Step 5: Generate license key, hash it, and encrypt it for retrieval.
-    // The raw key is never logged or stored in plaintext.
+    // Step 5: Generate license key and hash it. The plaintext key is sent in the
+    // confirmation email — it is not stored and cannot be retrieved after this point.
     console.log('[6] Generating license key')
     const licenseKey = generateLicenseKey()
     const licenseKeyHash = await sha256hex(licenseKey)
     const licenseKeyLast4 = licenseKey.slice(-4) // last segment, e.g. "EFGH"
-    const licenseKeyEncrypted = await encryptLicense(licenseKey, encryptionKey)
     console.log('[6] License key generated, last4:', licenseKeyLast4)
 
     // Step 6: Insert license record.
@@ -207,9 +202,9 @@ Deno.serve(async (req: Request) => {
       user_id: userId,
       license_key_hash: licenseKeyHash,
       license_key_last4: licenseKeyLast4,
-      license_key_encrypted: licenseKeyEncrypted,
       plan: 'pro',
       status: 'active',
+      max_devices: 3,
     })
 
     if (licenseError) {
@@ -241,12 +236,12 @@ Deno.serve(async (req: Request) => {
       event_id: event.id,
     })
 
-    // Step 9: Send purchase confirmation email if Resend is configured.
-    // Email directs user to log in and retrieve their key — does NOT include the raw key.
+    // Step 9: Send purchase confirmation email with the plaintext license key.
+    // This is the only delivery of the key — it is not stored in the database.
     const resendKey = Deno.env.get('RESEND_API_KEY')
     const fromEmail = Deno.env.get('EMAIL_FROM') ?? 'noreply@pixelcloak.app'
     if (resendKey && customerEmail) {
-      await sendPurchaseEmail(customerEmail, resendKey, fromEmail)
+      await sendPurchaseEmail(customerEmail, resendKey, fromEmail, licenseKey)
       console.log('[8] Purchase confirmation email sent')
     } else if (!resendKey) {
       console.warn('[8] RESEND_API_KEY not set — purchase confirmation email not sent')

@@ -1,7 +1,6 @@
 import Link from 'next/link'
-import { Check, Copy, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import Button from '../../components/Button'
 import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
@@ -9,7 +8,6 @@ import { getAccessToken } from '../../lib/auth'
 
 interface License {
   plan: string
-  licenseKey: string | null
   licenseLast4: string
   status: string
   maxDevices: number
@@ -22,7 +20,6 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
 export default function LicensePage() {
   const [state, setState] = useState<LoadState>('idle')
   const [license, setLicense] = useState<License | null>(null)
-  const [copied, setCopied] = useState(false)
 
   const load = () => {
     getAccessToken().then((token) => {
@@ -50,15 +47,6 @@ export default function LicensePage() {
   }
 
   useEffect(() => { load() }, [])
-
-  const handleCopy = () => {
-    const key = license?.licenseKey
-    if (!key) return
-    navigator.clipboard.writeText(key).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
@@ -144,50 +132,30 @@ export default function LicensePage() {
                     </div>
                   </div>
 
-                  {license.licenseKey ? (
-                    <>
-                      {/* Key display */}
-                      <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-4 py-4 mb-4">
-                        <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-2 uppercase tracking-wider font-medium">
-                          License key
-                        </p>
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-mono text-base tracking-widest text-zinc-800 dark:text-zinc-200 break-all">
-                            {license.licenseKey}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={handleCopy}
-                            aria-label="Copy license key"
-                            className="shrink-0"
-                          >
-                            {copied ? (
-                              <Check size={15} className="text-emerald-500" />
-                            ) : (
-                              <Copy size={15} />
-                            )}
-                            {copied ? 'Copied' : 'Copy'}
-                          </Button>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
-                        Store this key securely. Use it to activate PixelCloak Pro inside the
-                        extension under Settings → Activate License.
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                      License key not available.{' '}
-                      <a
-                        href="mailto:support@pixelcloak.app"
-                        className="text-emerald-600 dark:text-emerald-400 hover:underline"
-                      >
-                        Contact support.
-                      </a>
+                  {/* Masked key display */}
+                  <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-4 py-4 mb-4">
+                    <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-2 uppercase tracking-wider font-medium">
+                      License key
                     </p>
-                  )}
+                    <span className="font-mono text-base tracking-widest text-zinc-800 dark:text-zinc-200">
+                      RDX-···· -···· -{license.licenseLast4}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
+                    Your full license key was emailed at purchase. Check your inbox for the
+                    confirmation email, then enter it in the PixelCloak extension under{' '}
+                    <strong>Settings → Activate License</strong>.
+                  </p>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-600 mt-2">
+                    Can't find the email?{' '}
+                    <a
+                      href="mailto:support@pixelcloak.app"
+                      className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                    >
+                      Contact support.
+                    </a>
+                  </p>
                 </Card>
 
                 {/* Details card */}

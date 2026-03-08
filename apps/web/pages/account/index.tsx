@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Check, Copy } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Card from '../../components/Card'
@@ -14,7 +14,6 @@ interface Me {
 
 interface License {
   plan: string
-  licenseKey: string | null
   licenseLast4: string
   status: string
   maxDevices: number
@@ -47,7 +46,6 @@ export default function Account() {
   const [me, setMe] = useState<Me | null>(null)
   const [license, setLicense] = useState<License | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
-  const [copied, setCopied] = useState(false)
 
   const load = () => {
     getAccessToken().then((token) => {
@@ -71,15 +69,6 @@ export default function Account() {
   }
 
   useEffect(() => { load() }, [])
-
-  const handleCopy = () => {
-    const key = license?.licenseKey
-    if (!key) return
-    navigator.clipboard.writeText(key).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
@@ -183,29 +172,12 @@ export default function Account() {
                       License
                     </p>
                     <div className="space-y-3">
-                      {license.licenseKey && (
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-sm text-zinc-500 dark:text-zinc-400 shrink-0">
-                            License key
-                          </span>
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-mono text-sm text-zinc-700 dark:text-zinc-300 truncate">
-                              {license.licenseKey}
-                            </span>
-                            <button
-                              onClick={handleCopy}
-                              aria-label="Copy license key"
-                              className="shrink-0 p-1 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
-                            >
-                              {copied ? (
-                                <Check size={14} className="text-emerald-500" />
-                              ) : (
-                                <Copy size={14} />
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Key ending</span>
+                        <span className="font-mono text-sm text-zinc-700 dark:text-zinc-300">
+                          ···· -{license.licenseLast4}
+                        </span>
+                      </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-zinc-500 dark:text-zinc-400">Devices allowed</span>
                         <span className="text-sm font-medium">{license.maxDevices}</span>
