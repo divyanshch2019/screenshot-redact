@@ -30,3 +30,17 @@ export async function apiFetch<T>(path: string, token: string): Promise<T> {
   if (!res.ok) throw new Error(String(res.status))
   return res.json() as Promise<T>
 }
+
+export async function apiPatch<T>(path: string, token: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(String(res.status))
+  return res.json() as Promise<T>
+}

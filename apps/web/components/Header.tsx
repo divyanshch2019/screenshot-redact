@@ -4,25 +4,48 @@ import { useEffect, useState } from 'react'
 import Container from './Container'
 import ThemeToggle from './ThemeToggle'
 import { supabase } from '../lib/supabase'
+import { API_BASE_URL } from '../lib/api'
+
+const SUPABASE_ANON_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+  ''
 
 export default function Header() {
   const router = useRouter()
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [userName, setUserName] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setIsLoggedIn(!!session)
+      if (session?.access_token) fetchName(session.access_token)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setIsLoggedIn(!!session)
+      if (session?.access_token) {
+        fetchName(session.access_token)
+      } else {
+        setUserName(null)
+      }
     })
 
     return () => subscription.unsubscribe()
   }, [])
 
+  function fetchName(token: string) {
+    fetch(`${API_BASE_URL}/functions/v1/account-me`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
+    })
+      .then((r) => r.ok ? r.json() as Promise<{ name: string | null }> : null)
+      .then((data) => { if (data?.name) setUserName(data.name) })
+      .catch(() => { /* silent */ })
+  }
+
   const handleSignOut = async () => {
     await supabase.auth.signOut()
+    setUserName(null)
     router.push('/')
   }
 
@@ -55,6 +78,14 @@ export default function Header() {
             >
               Pricing
             </Link>
+            <a
+              href="https://chrome.google.com/webstore"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white transition-colors duration-150"
+            >
+              Install Extension
+            </a>
           </nav>
 
           {/* Right side */}
@@ -62,6 +93,11 @@ export default function Header() {
             <ThemeToggle />
             {isLoggedIn ? (
               <>
+                {userName && (
+                  <span className="hidden sm:block text-sm text-zinc-500 dark:text-zinc-400 px-2">
+                    Hi, <span className="font-medium text-zinc-900 dark:text-zinc-100">{userName}</span>
+                  </span>
+                )}
                 <Link
                   href="/account"
                   className="text-sm px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"

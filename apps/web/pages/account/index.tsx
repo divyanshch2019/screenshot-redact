@@ -11,6 +11,7 @@ import { apiFetch } from '../../lib/api'
 interface Me {
   id: string
   email: string
+  name: string | null
 }
 
 interface License {
@@ -18,6 +19,8 @@ interface License {
   licenseLast4: string
   status: string
   maxDevices: number
+  purchasedAt: string | null
+  activeDevices: number
 }
 
 type LoadState = 'idle' | 'loading' | 'no-auth' | 'loaded' | 'error'
@@ -30,6 +33,10 @@ const PRO_BENEFITS = [
   'Up to 3 devices',
 ]
 
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+}
+
 export default function Account() {
   const router = useRouter()
   const paymentSuccess = router.query.payment === 'success'
@@ -39,16 +46,16 @@ export default function Account() {
   const [bannerDismissed, setBannerDismissed] = useState(false)
 
   const load = () => {
-    getAccessToken().then((token) => {
-      if (!token) {
+    getAccessToken().then((tok) => {
+      if (!tok) {
         setState('no-auth')
         return
       }
 
       setState('loading')
       Promise.all([
-        apiFetch<Me>('/functions/v1/account-me', token),
-        apiFetch<License>('/functions/v1/account-license', token).catch(() => null),
+        apiFetch<Me>('/functions/v1/account-me', tok),
+        apiFetch<License>('/functions/v1/account-license', tok).catch(() => null),
       ])
         .then(([meData, licData]) => {
           setMe(meData)
@@ -97,7 +104,9 @@ export default function Account() {
       <section className="py-16">
         <Container>
           <div className="max-w-[618px]">
-            <h1 className="text-2xl font-semibold mb-8">Account</h1>
+            <h1 className="text-2xl font-semibold mb-8">
+              {me?.name ? `Welcome, ${me.name}` : 'Account'}
+            </h1>
 
             {state === 'loading' && (
               <p className="text-sm text-zinc-400 dark:text-zinc-600">Loading…</p>
@@ -139,6 +148,12 @@ export default function Account() {
                     Account
                   </p>
                   <div className="space-y-3">
+                    {me.name && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Name</span>
+                        <span className="text-sm font-medium">{me.name}</span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-zinc-500 dark:text-zinc-400">Email</span>
                       <span className="text-sm font-medium">{me.email}</span>
@@ -170,9 +185,15 @@ export default function Account() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Devices allowed</span>
-                        <span className="text-sm font-medium">{license.maxDevices}</span>
+                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Active devices</span>
+                        <span className="text-sm font-medium">{license.activeDevices} / {license.maxDevices}</span>
                       </div>
+                      {license.purchasedAt && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-zinc-500 dark:text-zinc-400">Purchased</span>
+                          <span className="text-sm font-medium">{formatDate(license.purchasedAt)}</span>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-zinc-500 dark:text-zinc-400">Support</span>
                         <a

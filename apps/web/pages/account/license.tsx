@@ -14,6 +14,22 @@ interface License {
   licenseLast4: string
   status: string
   maxDevices: number
+  purchasedAt: string | null
+  activeDevices: number
+  devices: Array<{ name: string | null; deviceLast4: string | null; lastSeen: string }>
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+}
+
+function formatRelativeDate(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime()
+  const days = Math.floor(diff / 86400000)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 30) return `${days} days ago`
+  return formatDate(iso)
 }
 
 type LoadState = 'idle' | 'loading' | 'no-auth' | 'loaded' | 'error' | 'no-license'
@@ -22,6 +38,7 @@ export default function LicensePage() {
   const [state, setState] = useState<LoadState>('idle')
   const [license, setLicense] = useState<License | null>(null)
   const [copied, setCopied] = useState(false)
+  const [keyVisible, setKeyVisible] = useState(false)
 
   const load = () => {
     getAccessToken().then((token) => {
@@ -132,21 +149,32 @@ export default function LicensePage() {
                         PixelCloak Pro License
                       </p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Active · {license.maxDevices} devices
+                        Active · {license.activeDevices}/{license.maxDevices} devices
                       </p>
                     </div>
                   </div>
 
                   {license.licenseKey ? (
                     <>
-                      {/* Full key display with copy button */}
+                      {/* License key with show/hide + copy */}
                       <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-4 py-4 mb-4">
-                        <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-2 uppercase tracking-wider font-medium">
-                          License key
-                        </p>
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-xs text-zinc-400 dark:text-zinc-600 uppercase tracking-wider font-medium">
+                            License key
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setKeyVisible((v) => !v)}
+                            className="text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+                          >
+                            {keyVisible ? 'Hide' : 'Show'}
+                          </button>
+                        </div>
                         <div className="flex items-center justify-between gap-3">
-                          <span className="font-mono text-base tracking-widest text-zinc-800 dark:text-zinc-200 break-all">
-                            {license.licenseKey}
+                          <span className="font-mono text-sm tracking-widest text-zinc-800 dark:text-zinc-200 break-all select-all">
+                            {keyVisible
+                              ? license.licenseKey
+                              : `${license.licenseKey.slice(0, 4)}-••••-••••-${license.licenseLast4}`}
                           </span>
                           <Button
                             variant="ghost"
@@ -165,7 +193,7 @@ export default function LicensePage() {
                         </div>
                       </div>
                       <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
-                        Store this key securely. Enter it in the extension under{' '}
+                        Enter this key in the extension under{' '}
                         <strong>Settings → Activate License</strong> to enable Pro.
                       </p>
                     </>
@@ -214,11 +242,56 @@ export default function LicensePage() {
                       <span className="text-sm font-medium capitalize">{license.status}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-zinc-500 dark:text-zinc-400">Max devices</span>
-                      <span className="text-sm font-medium">{license.maxDevices}</span>
+                      <span className="text-sm text-zinc-500 dark:text-zinc-400">Active devices</span>
+                      <span className="text-sm font-medium">{license.activeDevices} / {license.maxDevices}</span>
                     </div>
+                    {license.purchasedAt && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Purchased</span>
+                        <span className="text-sm font-medium">{formatDate(license.purchasedAt)}</span>
+                      </div>
+                    )}
                   </div>
                 </Card>
+
+                {/* Devices card */}
+                {license.devices.length > 0 && (
+                  <Card>
+                    <div className="flex items-center justify-between mb-4">
+                      <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                        Active Devices
+                      </p>
+                      <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                        {license.activeDevices} / {license.maxDevices}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                      {license.devices.map((device, i) => (
+                        <div key={i} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                {device.name ?? 'Unknown device'}
+                                {device.deviceLast4 && (
+                                  <span className="font-mono font-normal text-zinc-400 dark:text-zinc-500 ml-1.5">
+                                    ({device.deviceLast4})
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
+                                Active · {formatRelativeDate(device.lastSeen)}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0">
+                            Active
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                )}
               </div>
             )}
           </div>

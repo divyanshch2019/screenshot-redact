@@ -5,23 +5,23 @@ import { addRedaction, clearRedactions, updateRedaction, removeRedaction, export
 import { detectSensitiveBlocks, DEFAULT_DETECTION_ENABLED } from '../core/detection'
 import type { DetectionType, DetectionEnabled, DOMTextBlock } from '../core/detection'
 import { canExport, recordExport } from '../core/usageLimiter'
-import { activateLicense } from '../core/premiumGate'
+import { activateLicense, verifyLicenseNow } from '../core/premiumGate'
 import { domBlocksPromise } from './index'
 
 type Props = {
   imageData: string
 }
 
-const FREE_DETECTION: Array<{ label: string; key: DetectionType }> = [
-  { label: 'Emails', key: 'email' },
-  { label: 'Phone Numbers', key: 'phone' },
-  { label: 'Credit Cards', key: 'credit_card' },
+const FREE_DETECTION: Array<{ label: string; key: DetectionType; tooltip: string }> = [
+  { label: 'Emails', key: 'email', tooltip: 'Detects email addresses (e.g. user@example.com)' },
+  { label: 'Phone Numbers', key: 'phone', tooltip: 'Detects US and international phone number formats' },
+  { label: 'Credit Cards', key: 'credit_card', tooltip: 'Detects 13–19 digit card numbers (Visa, Mastercard, Amex, etc.)' },
 ]
 
-const PREMIUM_DETECTION: Array<{ label: string; key: DetectionType }> = [
-  { label: 'SSN', key: 'ssn' },
-  { label: 'API Keys', key: 'api_key' },
-  { label: 'JWT Tokens', key: 'jwt' },
+const PREMIUM_DETECTION: Array<{ label: string; key: DetectionType; tooltip: string }> = [
+  { label: 'SSN', key: 'ssn', tooltip: 'Pro — Detects US Social Security Numbers (e.g. 123-45-6789)' },
+  { label: 'API Keys', key: 'api_key', tooltip: 'Pro — Detects API key formats: sk-..., ghp_..., AKIA..., etc.' },
+  { label: 'JWT Tokens', key: 'jwt', tooltip: 'Pro — Detects JSON Web Tokens (starting with eyJ...)' },
 ]
 
 const HANDLE_SIZE = 10
@@ -402,10 +402,13 @@ export function Editor({ imageData }: Props) {
   const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
   const [captureToast, setCaptureToast] = useState(false)
   const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false)
+  const [isActivateFormOpen, setIsActivateFormOpen] = useState(false)
   const [activationKey, setActivationKey] = useState('')
   const [activationLoading, setActivationLoading] = useState(false)
   const [activationError, setActivationError] = useState<string | null>(null)
   const [activationSuccess, setActivationSuccess] = useState(false)
+  const [licenseRevoked, setLicenseRevoked] = useState(false)
+  const [editorAppVersion] = useState(() => chrome.runtime.getManifest().version)
 
   const mode = useUIState((s) => s.mode)
   const setMode = useUIState((s) => s.setMode)
@@ -528,7 +531,47 @@ export function Editor({ imageData }: Props) {
         }
         const cs = data['captureShortcut']
         if (typeof cs === 'string') setCaptureShortcut(cs)
+
+        // If cached as premium, verify with server immediately — no throttle
+        if (data['isPremium'] === true) {
+          verifyLicenseNow().then((result) => {
+            if (!result.isPremium) {
+              setIsPremium(false)
+              setLicenseRevoked(true)
+              setIsSettingsOpen(true)
+              // Lock premium detection types in state and storage
+              const premiumTypes: (keyof DetectionEnabled)[] = ['ssn', 'api_key', 'jwt']
+              setDetectionEnabled((prev) => {
+                const updated = { ...prev, ...Object.fromEntries(premiumTypes.map((k) => [k, false])) } as DetectionEnabled
+                chrome.storage.local.set({ detectionEnabled: updated })
+                return updated
+              })
+              // Load usage info so the free tier counter shows correctly in the sidebar
+              chrome.storage.local.get(['usageCount', 'lastUsageDate', 'dailyLimit']).then((usage) => {
+                const today = new Date().toISOString().slice(0, 10)
+                const count = usage['lastUsageDate'] === today ? (typeof usage['usageCount'] === 'number' ? usage['usageCount'] : 0) : 0
+                const limit = typeof usage['dailyLimit'] === 'number' ? usage['dailyLimit'] : 5
+                setUsageInfo({ count, limit })
+              })
+            }
+          })
+        }
       })
+  }, [])
+
+  // Sync state changes from Settings page (different browser context)
+  useEffect(() => {
+    function handleStorageChange(changes: Record<string, chrome.storage.StorageChange>, area: string) {
+      if (area !== 'local') return
+      if (changes['detectionEnabled']?.newValue) {
+        setDetectionEnabled(changes['detectionEnabled'].newValue as DetectionEnabled)
+      }
+      if (changes['isPremium']?.newValue !== undefined) {
+        setIsPremium(changes['isPremium'].newValue as boolean)
+      }
+    }
+    chrome.storage.onChanged.addListener(handleStorageChange)
+    return () => chrome.storage.onChanged.removeListener(handleStorageChange)
   }, [])
 
   function handleApplyCrop() {
@@ -902,8 +945,17 @@ export function Editor({ imageData }: Props) {
       setActivationSuccess(true)
       setActivationKey('')
       setIsLicenseFormOpen(false)
+      setIsActivateFormOpen(false)
+      setLicenseRevoked(false)
       setIsPremium(true)
       setUsageInfo(null)
+      // Enable all premium detection types immediately without requiring restart
+      const premiumTypes: (keyof DetectionEnabled)[] = ['ssn', 'api_key', 'jwt']
+      setDetectionEnabled((prev) => {
+        const updated = { ...prev, ...Object.fromEntries(premiumTypes.map((k) => [k, true])) } as DetectionEnabled
+        chrome.storage.local.set({ detectionEnabled: updated })
+        return updated
+      })
     } else {
       setActivationError(ACTIVATION_ERROR_MESSAGES[result.error] ?? 'Activation failed. Please try again.')
     }
@@ -926,12 +978,23 @@ export function Editor({ imageData }: Props) {
     <div className="flex h-screen flex-col bg-gray-50 dark:bg-[#0F172A] font-sans tracking-[0.2px]">
       {/* Toolbar */}
       <header className="flex items-center justify-between bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4">
-        {/* Left: Logo */}
+        {/* Left: Logo + plan badge */}
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-emerald-500 dark:bg-emerald-400 flex items-center justify-center text-white dark:text-slate-900">
             <ShieldIcon />
           </div>
           <span className="text-lg font-semibold text-gray-900 dark:text-slate-100">PixelCloak</span>
+          <span
+            title={isPremium ? 'Pro plan — unlimited exports and advanced detection' : 'Free plan — 3 exports/day. Activate a license to unlock Pro.'}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border cursor-default select-none
+              ${isPremium
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                : 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400 border-gray-200 dark:border-slate-600'
+              }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${isPremium ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-slate-500'}`} />
+            {isPremium ? 'Pro' : 'Free'}
+          </span>
         </div>
 
         {/* Center: Actions */}
@@ -1199,8 +1262,8 @@ export function Editor({ imageData }: Props) {
             </h2>
 
             <div className="space-y-4">
-              {FREE_DETECTION.map(({ label, key }) => (
-                <label key={key} className="flex items-center gap-3 cursor-pointer group">
+              {FREE_DETECTION.map(({ label, key, tooltip }) => (
+                <label key={key} title={tooltip} className="flex items-center gap-3 cursor-pointer group">
                   <input
                     type="checkbox"
                     checked={detectionEnabled[key]}
@@ -1217,24 +1280,38 @@ export function Editor({ imageData }: Props) {
                 <p className="text-xs text-gray-500 dark:text-slate-400 mb-4">Premium Features</p>
 
                 <div className="space-y-4">
-                  {PREMIUM_DETECTION.map(({ label, key }) => (
-                    <div
-                      key={key}
-                      className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
-                      title="Activate Pro to unlock"
-                      onClick={() => setIsSettingsOpen(true)}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={detectionEnabled[key]}
-                        readOnly
-                        className="w-4 h-4 rounded border border-gray-300 dark:border-slate-600 pointer-events-none"
-                      />
-                      <span className="text-sm font-medium text-gray-600 dark:text-slate-400 flex items-center gap-2 group-hover/lock:text-gray-900 dark:group-hover/lock:text-slate-100 transition-colors">
-                        {label}
-                        <LockIcon />
-                      </span>
-                    </div>
+                  {PREMIUM_DETECTION.map(({ label, key, tooltip }) => (
+                    isPremium ? (
+                      <label key={key} title={tooltip} className="flex items-center gap-3 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={detectionEnabled[key]}
+                          onChange={() => toggleDetection(key)}
+                          className="w-4 h-4 accent-emerald-500 rounded border border-gray-300 dark:border-slate-600"
+                        />
+                        <span className="text-sm font-medium text-gray-900 dark:text-slate-100 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
+                          {label}
+                        </span>
+                      </label>
+                    ) : (
+                      <div
+                        key={key}
+                        className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
+                        title={`${tooltip} — click to unlock`}
+                        onClick={() => setIsSettingsOpen(true)}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={detectionEnabled[key]}
+                          readOnly
+                          className="w-4 h-4 rounded border border-gray-300 dark:border-slate-600 pointer-events-none"
+                        />
+                        <span className="text-sm font-medium text-gray-600 dark:text-slate-400 flex items-center gap-2 group-hover/lock:text-gray-900 dark:group-hover/lock:text-slate-100 transition-colors">
+                          {label}
+                          <LockIcon />
+                        </span>
+                      </div>
+                    )
                   ))}
                 </div>
               </div>
@@ -1247,6 +1324,7 @@ export function Editor({ imageData }: Props) {
                     <input
                       type="text"
                       placeholder="sk_live_[0-9a-zA-Z]{24}"
+                      title="Enter a custom regex pattern — e.g. EMP-[0-9]{6} to detect employee IDs"
                       value={sidebarRegex}
                       onChange={(e) => { setSidebarRegex(e.target.value); setSidebarRegexError(null) }}
                       className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600
@@ -1302,29 +1380,38 @@ export function Editor({ imageData }: Props) {
                       {'Plan: '}<span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>{' (Unlimited downloads)'}
                     </p>
                     <p className="text-xs text-gray-400 dark:text-slate-500 mt-1.5">
-                      Shortcut: {captureShortcut ?? 'Alt + Shift + S'}
+                      Capture shortcut: {captureShortcut ?? 'Alt + Shift + S'}
                     </p>
                   </>
                 ) : (
                   <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap mb-1">
-                      {'Plan: '}<span className="font-semibold">Free</span>
+                    <p className="text-sm text-gray-500 dark:text-slate-400 mb-3">
                       {usageInfo !== null && (
                         usageInfo.count >= usageInfo.limit
-                          ? ' (Daily limit reached)'
-                          : ` (${usageInfo.limit - usageInfo.count}/${usageInfo.limit} left today)`
+                          ? 'Daily limit reached'
+                          : `${usageInfo.limit - usageInfo.count} of ${usageInfo.limit} free captures left today`
                       )}
-                    </p>
-                    <p className="text-xs text-gray-400 dark:text-slate-500 mb-3">
-                      Shortcut: {captureShortcut ?? 'Alt + Shift + S'}
                     </p>
                     <button
                       type="button"
-                      className="text-sm text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 transition-colors underline underline-offset-2"
-                      onClick={() => { setIsSettingsOpen(true); setIsLicenseFormOpen(true) }}
+                      className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition-colors mb-2"
+                      onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/pricing' })}
                     >
-                      Activate license
+                      Upgrade to Pro →
                     </button>
+                    <p className="text-xs text-center text-gray-400 dark:text-slate-500">
+                      Have a key?{' '}
+                      <button
+                        type="button"
+                        className="text-emerald-500 dark:text-emerald-400 underline underline-offset-2"
+                        onClick={() => { setIsSettingsOpen(true) }}
+                      >
+                        Activate in Settings
+                      </button>
+                    </p>
+                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">
+                      Capture shortcut: {captureShortcut ?? 'Alt + Shift + S'}
+                    </p>
                   </div>
                 )}
               </div>
@@ -1364,6 +1451,7 @@ export function Editor({ imageData }: Props) {
                   min="0"
                   max="1"
                   step="0.05"
+                  title="Adjust how opaque the blur redaction appears — higher values are more obscuring"
                   value={blurOpacity}
                   onChange={(e) => setBlurOpacity(Number(e.target.value))}
                   className="w-full accent-emerald-500"
@@ -1463,6 +1551,7 @@ export function Editor({ imageData }: Props) {
                       min="0"
                       max="1"
                       step="0.05"
+                      title="Adjust how opaque the blur redaction appears — higher values are more obscuring"
                       value={blurOpacity}
                       onChange={(e) => handleModalBlurOpacity(Number(e.target.value))}
                       className="w-full accent-emerald-500"
@@ -1475,8 +1564,8 @@ export function Editor({ imageData }: Props) {
               <div>
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">Detection Types</h3>
                 <div className="space-y-3">
-                  {FREE_DETECTION.map(({ label, key }) => (
-                    <label key={key} className="flex items-center gap-3 cursor-pointer">
+                  {FREE_DETECTION.map(({ label, key, tooltip }) => (
+                    <label key={key} title={tooltip} className="flex items-center gap-3 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={detectionEnabled[key]}
@@ -1486,24 +1575,36 @@ export function Editor({ imageData }: Props) {
                       <span className="text-sm text-gray-900 dark:text-slate-100">{label}</span>
                     </label>
                   ))}
-                  {PREMIUM_DETECTION.map(({ label, key }) => (
-                    <div
-                      key={key}
-                      className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
-                      title="Activate Pro to unlock"
-                      onClick={() => setIsSettingsOpen(true)}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={detectionEnabled[key]}
-                        readOnly
-                        className="w-4 h-4 pointer-events-none"
-                      />
-                      <span className="text-sm text-gray-600 dark:text-slate-400 flex items-center gap-2 group-hover/lock:text-gray-900 dark:group-hover/lock:text-slate-100 transition-colors">
-                        {label}
-                        <LockIcon />
-                      </span>
-                    </div>
+                  {PREMIUM_DETECTION.map(({ label, key, tooltip }) => (
+                    isPremium ? (
+                      <label key={key} title={tooltip} className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={detectionEnabled[key]}
+                          onChange={() => toggleDetection(key)}
+                          className="w-4 h-4 accent-emerald-500"
+                        />
+                        <span className="text-sm text-gray-900 dark:text-slate-100">{label}</span>
+                      </label>
+                    ) : (
+                      <div
+                        key={key}
+                        className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
+                        title={`${tooltip} — upgrade to Pro to unlock`}
+                        onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/pricing' })}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={detectionEnabled[key]}
+                          readOnly
+                          className="w-4 h-4 pointer-events-none"
+                        />
+                        <span className="text-sm text-gray-600 dark:text-slate-400 flex items-center gap-2 group-hover/lock:text-gray-900 dark:group-hover/lock:text-slate-100 transition-colors">
+                          {label}
+                          <LockIcon />
+                        </span>
+                      </div>
+                    )
                   ))}
                 </div>
               </div>
@@ -1555,6 +1656,7 @@ export function Editor({ imageData }: Props) {
                     <input
                       type="text"
                       placeholder="Pattern name"
+                      title="A display name for this pattern, e.g. Employee ID"
                       value={newPatternName}
                       onChange={(e) => setNewPatternName(e.target.value)}
                       className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -1562,6 +1664,7 @@ export function Editor({ imageData }: Props) {
                     <input
                       type="text"
                       placeholder="Regex pattern (e.g. EMP-[0-9]{6})"
+                      title="A valid JavaScript regular expression — matched text will be redacted"
                       value={newPatternRegex}
                       onChange={(e) => { setNewPatternRegex(e.target.value); setPatternError(null) }}
                       className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 font-mono placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -1584,9 +1687,9 @@ export function Editor({ imageData }: Props) {
                     <button
                       type="button"
                       className="text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 underline underline-offset-2 transition-colors"
-                      onClick={() => setIsLicenseFormOpen(true)}
+                      onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/pricing' })}
                     >
-                      Activate license
+                      Upgrade to Pro →
                     </button>
                   </p>
                 )}
@@ -1595,47 +1698,118 @@ export function Editor({ imageData }: Props) {
               {/* License */}
               <div>
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">License</h3>
+                {licenseRevoked && (
+                  <p className="text-sm text-amber-600 dark:text-amber-400 mb-3">Your Pro license has left the chat 👋 — pop in a new key below to bring it back.</p>
+                )}
                 {activationSuccess && (
                   <p className="text-sm text-emerald-600 dark:text-emerald-400 mb-3">License activated successfully!</p>
                 )}
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-gray-900 dark:text-slate-100">
-                    {isPremium ? (
-                      <span>Status: <span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span></span>
-                    ) : (
-                      <span>Status: <span className="font-semibold">Free</span></span>
+
+                {isPremium ? (
+                  <>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>
+                      <button
+                        type="button"
+                        className="text-sm text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 underline underline-offset-2 transition-colors"
+                        onClick={() => { setIsLicenseFormOpen((v) => !v); setActivationError(null); setActivationSuccess(false) }}
+                      >
+                        Update license key
+                      </button>
+                    </div>
+                    {isLicenseFormOpen && (
+                      <div className="space-y-2 mt-2">
+                        <input
+                          type="text"
+                          placeholder="RDX-XXXX-XXXX-XXXX"
+                          title="Your PixelCloak Pro license key — found in your purchase confirmation email"
+                          value={activationKey}
+                          onChange={(e) => { setActivationKey(e.target.value); setActivationError(null) }}
+                          className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                        />
+                        {activationError && (
+                          <p className="text-xs text-red-500 dark:text-red-400">{activationError}</p>
+                        )}
+                        <button
+                          type="button"
+                          disabled={activationLoading || !activationKey.trim()}
+                          className="w-full px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                          onClick={handleActivateLicense}
+                        >
+                          {activationLoading ? 'Activating…' : 'Update Key'}
+                        </button>
+                      </div>
                     )}
-                  </span>
-                  <button
-                    type="button"
-                    className="text-sm text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 underline underline-offset-2 transition-colors"
-                    onClick={() => { setIsLicenseFormOpen((v) => !v); setActivationError(null); setActivationSuccess(false) }}
-                  >
-                    {isPremium ? 'Update license key' : 'Activate license'}
-                  </button>
-                </div>
-                {isLicenseFormOpen && (
-                  <div className="space-y-2 mt-2">
-                    <input
-                      type="text"
-                      placeholder="Enter license key"
-                      value={activationKey}
-                      onChange={(e) => { setActivationKey(e.target.value); setActivationError(null) }}
-                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                    />
-                    {activationError && (
-                      <p className="text-xs text-red-500 dark:text-red-400">{activationError}</p>
-                    )}
-                    <button
-                      type="button"
-                      disabled={activationLoading || !activationKey.trim()}
-                      className="w-full px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-                      onClick={handleActivateLicense}
-                    >
-                      {activationLoading ? 'Activating…' : 'Activate'}
-                    </button>
+                  </>
+                ) : (
+                  <div className="space-y-3">
+                    {/* Upgrade CTA — primary */}
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-0.5">Upgrade to Pro</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400 mb-2">Unlimited exports · SSN & API key detection · Custom patterns</p>
+                      <button
+                        type="button"
+                        onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/pricing' })}
+                        className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition-colors"
+                      >
+                        Get Pro →
+                      </button>
+                    </div>
+                    {/* Activation form — secondary, hidden until user clicks */}
+                    <div className="pt-2 border-t border-gray-100 dark:border-slate-700">
+                      {!isActivateFormOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => { setIsActivateFormOpen(true); setActivationError(null) }}
+                          className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors"
+                        >
+                          Already purchased? Enter license key →
+                        </button>
+                      ) : (
+                        <div className="space-y-2">
+                          <p className="text-xs text-gray-400 dark:text-slate-500">Enter your license key:</p>
+                          <input
+                            type="text"
+                            placeholder="RDX-XXXX-XXXX-XXXX"
+                            title="Your PixelCloak Pro license key — found in your purchase confirmation email"
+                            autoFocus
+                            value={activationKey}
+                            onChange={(e) => { setActivationKey(e.target.value); setActivationError(null) }}
+                            className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                          />
+                          {activationError && (
+                            <p className="text-xs text-red-500 dark:text-red-400">{activationError}</p>
+                          )}
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={activationLoading || !activationKey.trim()}
+                              className="flex-1 px-4 py-2 rounded-lg text-sm font-medium border border-emerald-500 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50"
+                              onClick={handleActivateLicense}
+                            >
+                              {activationLoading ? 'Activating…' : 'Activate License'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setIsActivateFormOpen(false); setActivationKey(''); setActivationError(null) }}
+                              className="px-3 py-2 rounded-lg text-sm text-gray-500 dark:text-slate-400 hover:text-gray-900 transition-colors"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
+              </div>
+
+              {/* About */}
+              <div className="pt-2 border-t border-gray-100 dark:border-slate-700">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-gray-400 dark:text-slate-500">Version</span>
+                  <span className="text-xs font-mono text-gray-500 dark:text-slate-400">v{editorAppVersion}</span>
+                </div>
               </div>
 
             </div>

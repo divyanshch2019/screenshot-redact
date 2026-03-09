@@ -57,11 +57,15 @@ Deno.serve(async (req: Request) => {
   )
 
   try {
+    // Fetch the most recent active license — .single() fails when user has multiple licenses.
     const { data: license, error: licenseError } = await admin
       .from('licenses')
-      .select('plan, license_key_last4, license_key_encrypted, status, max_devices')
+      .select('id, plan, license_key_last4, license_key_encrypted, status, max_devices, created_at')
       .eq('user_id', user.id)
-      .single()
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
 
     if (licenseError || !license) {
       return json({ error: 'No license found' }, 404)
@@ -79,12 +83,29 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Fetch active devices for this license
+    const { data: devices } = await admin
+      .from('license_devices')
+      .select('id, device_name, device_id_hash, last_seen')
+      .eq('license_id', license.id)
+      .eq('status', 'active')
+      .order('last_seen', { ascending: false })
+
+    const deviceList = (devices ?? []).map((d: { device_name: string | null; device_id_hash: string | null; last_seen: string }) => ({
+      name: d.device_name,
+      deviceLast4: d.device_id_hash ? d.device_id_hash.slice(-4) : null,
+      lastSeen: d.last_seen,
+    }))
+
     return json({
       plan: license.plan as string,
       licenseKey,
       licenseLast4: license.license_key_last4 as string,
       status: license.status as string,
       maxDevices: license.max_devices as number,
+      purchasedAt: license.created_at as string,
+      activeDevices: deviceList.length,
+      devices: deviceList,
     }, 200)
 
   } catch {

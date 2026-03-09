@@ -67,7 +67,12 @@ export async function activateLicense(
   return { ok: true, licenseLast4: body.licenseLast4 }
 }
 
-export async function verifyOnStartup(): Promise<void> {
+/**
+ * Always calls the API — no throttle. Use this when the result must be fresh
+ * (e.g., when the editor opens). Returns the resolved premium state.
+ * On network failure, keeps the existing cached state and returns it.
+ */
+export async function verifyLicenseNow(): Promise<{ isPremium: boolean }> {
   const data = (await chrome.storage.local.get([
     'activationToken',
     'deviceId',
@@ -75,10 +80,8 @@ export async function verifyOnStartup(): Promise<void> {
     'lastLicenseVerification',
   ])) as StorageData
 
-  if (!data.activationToken) return
-
-  const lastVerified = data.lastLicenseVerification ?? 0
-  if (Date.now() - lastVerified < VERIFY_INTERVAL_MS) return
+  // No token means never activated — stay free
+  if (!data.activationToken) return { isPremium: false }
 
   const deviceId = await ensureDeviceId()
 
@@ -90,26 +93,48 @@ export async function verifyOnStartup(): Promise<void> {
       body: JSON.stringify({ activationToken: data.activationToken, deviceId }),
     })
   } catch {
-    // Network failure — honour grace period, keep existing premium state
-    if (Date.now() - lastVerified < GRACE_PERIOD_MS) return
-    await chrome.storage.local.set({ isPremium: false })
-    return
+    // Network failure — honour grace period, return cached value
+    const lastVerified = data.lastLicenseVerification ?? 0
+    const withinGrace = Date.now() - lastVerified < GRACE_PERIOD_MS
+    if (!withinGrace) {
+      await chrome.storage.local.set({ isPremium: false })
+      return { isPremium: false }
+    }
+    return { isPremium: data.isPremium ?? false }
   }
 
   let body: ValidateResponse
   try {
     body = (await res.json()) as ValidateResponse
   } catch {
-    return
+    return { isPremium: data.isPremium ?? false }
   }
 
   if (body.valid) {
-    await chrome.storage.local.set({
-      isPremium: true,
-      lastLicenseVerification: Date.now(),
-    })
+    await chrome.storage.local.set({ isPremium: true, lastLicenseVerification: Date.now() })
+    return { isPremium: true }
   } else {
-    // Explicit server rejection — clear token so activation screen shows next open
+    // Explicit server rejection — revoke locally
     await chrome.storage.local.set({ isPremium: false, activationToken: '' })
+    return { isPremium: false }
   }
+}
+
+/**
+ * Throttled startup check — skips if verified recently. Used by the background
+ * service worker on browser start so we don't hammer the API on every tab open.
+ */
+export async function verifyOnStartup(): Promise<void> {
+  const data = (await chrome.storage.local.get([
+    'activationToken',
+    'isPremium',
+    'lastLicenseVerification',
+  ])) as StorageData
+
+  if (!data.activationToken) return
+
+  const lastVerified = data.lastLicenseVerification ?? 0
+  if (Date.now() - lastVerified < VERIFY_INTERVAL_MS) return
+
+  await verifyLicenseNow()
 }

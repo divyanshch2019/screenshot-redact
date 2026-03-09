@@ -97,11 +97,31 @@ export function Popup() {
           {usage === null
             ? '\u00a0'
             : usage.kind === 'premium'
-              ? 'Plan: Pro (Unlimited downloads)'
+              ? 'Plan: Pro (Unlimited captures)'
               : usage.count >= usage.limit
               ? 'Plan: Free (Daily limit reached)'
               : `Plan: Free (${usage.limit - usage.count}/${usage.limit} left today)`}
         </p>
+
+        {usage?.kind === 'free' && (
+          <p className="text-center text-xs text-gray-400 dark:text-slate-500">
+            <button
+              type="button"
+              className="text-emerald-500 hover:text-emerald-600 dark:text-emerald-400 font-medium transition-colors"
+              onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/pricing' })}
+            >
+              Upgrade to Pro
+            </button>
+            {' · '}
+            <button
+              type="button"
+              className="hover:text-gray-600 dark:hover:text-slate-300 transition-colors"
+              onClick={() => chrome.runtime.openOptionsPage()}
+            >
+              Activate license
+            </button>
+          </p>
+        )}
 
         <p className="text-center text-xs text-gray-500 dark:text-slate-400">
           Local processing. No uploads.
@@ -123,19 +143,6 @@ export function Popup() {
             <GearIcon />
             Settings
           </button>
-
-          {usage?.kind === 'free' && (
-            <button
-              type="button"
-              className="text-sm font-medium
-                text-emerald-500 hover:text-emerald-600
-                dark:text-emerald-400 dark:hover:text-emerald-300
-                transition-all duration-150 hover:-translate-y-px underline underline-offset-2"
-              onClick={() => chrome.runtime.openOptionsPage()}
-            >
-              Activate license
-            </button>
-          )}
         </div>
       </main>
     </div>
