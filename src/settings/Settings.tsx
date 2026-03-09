@@ -7,6 +7,12 @@ import { activateLicense } from '../core/premiumGate'
 
 const APP_VERSION = '0.1.0'
 
+const ACTIVATION_ERROR_MESSAGES: Record<string, string> = {
+  LICENSE_INVALID: 'Invalid license key',
+  LICENSE_REVOKED: 'This license has been revoked',
+  LICENSE_EXPIRED: 'This license has expired',
+}
+
 function LockIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3">
@@ -114,7 +120,7 @@ export function Settings() {
       setActivationSuccess(true)
       setTimeout(() => setActivationSuccess(false), 5000)
     } else {
-      setActivationError(result.error)
+      setActivationError(ACTIVATION_ERROR_MESSAGES[result.error] ?? 'Activation failed. Please try again.')
     }
   }
 
@@ -159,10 +165,11 @@ export function Settings() {
             Premium
           </h2>
 
-          {isPremium ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-900 dark:text-slate-100">Status</span>
+          <div className="space-y-3">
+            {/* Status row */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-900 dark:text-slate-100">Status</span>
+              {isPremium ? (
                 <span className="flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
                   Pro
@@ -172,25 +179,29 @@ export function Settings() {
                     </span>
                   )}
                 </span>
-              </div>
-              {activationSuccess && (
-                <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/60 px-3 py-2.5">
-                  <span className="text-base leading-none mt-px">🎉</span>
-                  <div>
-                    <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">PixelCloak Pro activated</p>
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">
-                      Unlimited exports and advanced detection are now enabled.
-                    </p>
-                  </div>
-                </div>
+              ) : (
+                <span className="text-sm font-medium text-gray-400 dark:text-slate-500">Free</span>
               )}
             </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-sm text-gray-900 dark:text-slate-100">Status</span>
-                <span className="text-sm font-medium text-gray-400 dark:text-slate-500">Free</span>
+
+            {/* Success banner */}
+            {activationSuccess && (
+              <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/60 px-3 py-2.5">
+                <span className="text-base leading-none mt-px">🎉</span>
+                <div>
+                  <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">PixelCloak Pro activated</p>
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">
+                    Unlimited exports and advanced detection are now enabled.
+                  </p>
+                </div>
               </div>
+            )}
+
+            {/* Activation input — always visible so users can activate or re-activate */}
+            <div className="pt-1 border-t border-gray-100 dark:border-slate-700 space-y-2">
+              <p className="text-xs text-gray-500 dark:text-slate-400">
+                {isPremium ? 'Re-activate or switch to a different license key:' : 'Enter your license key to activate Pro:'}
+              </p>
               <input
                 type="text"
                 placeholder="RDX-XXXX-XXXX-XXXX"
@@ -216,7 +227,7 @@ export function Settings() {
                 {activating ? 'Activating…' : 'Activate License'}
               </button>
             </div>
-          )}
+          </div>
         </section>
 
         {/* Upgrade card — free users only */}

@@ -46,8 +46,18 @@ function extractDOMBlocks(): { text: string; rect: { x: number; y: number; width
   return results
 }
 
-type EditorPayload = { image: string; domBlocks: unknown[] }
+type EditorPayload = { image: string; domBlocks: unknown[]; createdAt: number }
 const pendingData = new Map<string, EditorPayload>()
+
+// Evict entries that were never claimed by an editor tab (TTL: 60 seconds).
+setInterval(() => {
+  const now = Date.now()
+  for (const [token, value] of pendingData.entries()) {
+    if (now - value.createdAt > 60000) {
+      pendingData.delete(token)
+    }
+  }
+}, 60000)
 
 function generateToken(): string {
   const arr = new Uint8Array(16)
@@ -91,7 +101,7 @@ function captureCurrentTab() {
           if (chrome.runtime.lastError || !dataUrl) return
 
           const token = generateToken()
-          pendingData.set(token, { image: dataUrl, domBlocks })
+          pendingData.set(token, { image: dataUrl, domBlocks, createdAt: Date.now() })
 
           const editorUrl =
             chrome.runtime.getURL(`src/editor/index.html?token=${token}`)

@@ -6,6 +6,7 @@ import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
 import { getAccessToken } from '../../lib/auth'
+import { apiFetch } from '../../lib/api'
 
 interface Me {
   id: string
@@ -21,8 +22,6 @@ interface License {
 
 type LoadState = 'idle' | 'loading' | 'no-auth' | 'loaded' | 'error'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
-
 const PRO_BENEFITS = [
   'Unlimited exports',
   'Custom regex detection',
@@ -30,14 +29,6 @@ const PRO_BENEFITS = [
   'Custom keyboard shortcuts',
   'Up to 3 devices',
 ]
-
-async function fetchWithAuth<T>(path: string, token: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (!res.ok) throw new Error(`${res.status}`)
-  return res.json() as Promise<T>
-}
 
 export default function Account() {
   const router = useRouter()
@@ -56,8 +47,8 @@ export default function Account() {
 
       setState('loading')
       Promise.all([
-        fetchWithAuth<Me>('/functions/v1/account-me', token),
-        fetchWithAuth<License>('/functions/v1/account-license', token).catch(() => null),
+        apiFetch<Me>('/functions/v1/account-me', token),
+        apiFetch<License>('/functions/v1/account-license', token).catch(() => null),
       ])
         .then(([meData, licData]) => {
           setMe(meData)

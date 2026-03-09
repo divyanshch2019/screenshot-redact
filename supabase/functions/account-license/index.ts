@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { decryptLicense } from '../_shared/crypto.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': 'https://pixelcloak.app',
@@ -27,6 +28,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'UNAUTHORIZED' }, 401)
   }
 
+  const encryptionKey = Deno.env.get('LICENSE_ENCRYPTION_KEY')
+  if (!encryptionKey) {
+    console.error('Missing LICENSE_ENCRYPTION_KEY')
+    return json({ error: 'INTERNAL_ERROR' }, 500)
+  }
+
   // Validate session token via user-scoped client
   const userClient = createClient(
     Deno.env.get('SUPABASE_URL')!,
@@ -52,7 +59,7 @@ Deno.serve(async (req: Request) => {
   try {
     const { data: license, error: licenseError } = await admin
       .from('licenses')
-      .select('plan, license_key_last4, status, max_devices')
+      .select('plan, license_key_last4, license_key_encrypted, status, max_devices')
       .eq('user_id', user.id)
       .single()
 
@@ -60,15 +67,26 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'No license found' }, 404)
     }
 
-    return json(
-      {
-        plan: license.plan as string,
-        licenseLast4: license.license_key_last4 as string,
-        status: license.status as string,
-        maxDevices: license.max_devices as number,
-      },
-      200,
-    )
+    // Decrypt the license key for the authenticated owner.
+    // Returns null if the license predates encrypted storage.
+    let licenseKey: string | null = null
+    if (license.license_key_encrypted) {
+      try {
+        licenseKey = await decryptLicense(license.license_key_encrypted as string, encryptionKey)
+      } catch {
+        console.error('Failed to decrypt license key for user:', user.id)
+        return json({ error: 'INTERNAL_ERROR' }, 500)
+      }
+    }
+
+    return json({
+      plan: license.plan as string,
+      licenseKey,
+      licenseLast4: license.license_key_last4 as string,
+      status: license.status as string,
+      maxDevices: license.max_devices as number,
+    }, 200)
+
   } catch {
     return json({ error: 'INTERNAL_ERROR' }, 500)
   }

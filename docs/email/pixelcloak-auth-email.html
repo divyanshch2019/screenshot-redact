@@ -1,72 +1,83 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign in to PixelCloak</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in to PixelCloak</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #fafafa; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #18181b;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fafafa; padding: 40px 16px;">
-    <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px; background-color: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; overflow: hidden;">
+<body style="margin:0;padding:0;background:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;color:#18181b;">
 
-          <!-- Header -->
-          <tr>
-            <td style="padding: 28px 32px 24px; border-bottom: 1px solid #f4f4f5;">
-              <table cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="width: 28px; height: 28px; background-color: #10b981; border-radius: 7px; text-align: center; vertical-align: middle;">
-                    <span style="color: #ffffff; font-size: 14px; font-weight: 700; line-height: 28px;">P</span>
-                  </td>
-                  <td style="padding-left: 10px; font-size: 15px; font-weight: 600; color: #18181b; vertical-align: middle;">
-                    PixelCloak
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;padding:40px 16px;">
+  <tr>
+    <td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
 
-          <!-- Body -->
-          <tr>
-            <td style="padding: 32px 32px 28px;">
-              <p style="margin: 0 0 8px; font-size: 18px; font-weight: 600; color: #18181b;">
-                Sign in to PixelCloak
-              </p>
-              <p style="margin: 0 0 28px; font-size: 14px; color: #71717a; line-height: 1.6;">
-                Click the button below to securely sign in. This link expires in 1 hour and can only be used once.
-              </p>
+        <!-- Header -->
+        <tr>
+          <td style="padding-bottom:24px;" align="center">
+            <table cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="background:#10b981;border-radius:10px;width:36px;height:36px;text-align:center;vertical-align:middle;">
+                  <span style="color:#fff;font-size:18px;line-height:36px;">&#128274;</span>
+                </td>
+                <td style="padding-left:10px;font-size:17px;font-weight:600;color:#18181b;vertical-align:middle;">
+                  PixelCloak
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
 
-              <!-- CTA -->
-              <table cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="background-color: #10b981; border-radius: 8px;">
-                    <a href="{{ .ConfirmationURL }}"
-                       style="display: inline-block; padding: 11px 24px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px;">
-                      Sign in to PixelCloak
-                    </a>
-                  </td>
-                </tr>
-              </table>
+        <!-- Card -->
+        <tr>
+          <td style="background:#ffffff;border-radius:12px;border:1px solid #e4e4e7;padding:36px 36px 32px;">
 
-              <p style="margin: 24px 0 0; font-size: 13px; color: #a1a1aa;">
-                If you didn't request this, you can safely ignore this email.
-              </p>
-            </td>
-          </tr>
+            <p style="margin:0 0 6px;font-size:18px;font-weight:600;color:#18181b;">
+              Sign in to PixelCloak
+            </p>
+            <p style="margin:0 0 28px;font-size:14px;color:#52525b;line-height:1.6;">
+              Click the button below to sign in to your account. This link expires in 1 hour and can only be used once.
+            </p>
 
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 20px 32px; border-top: 1px solid #f4f4f5;">
-              <p style="margin: 0; font-size: 12px; color: #a1a1aa;">
-                PixelCloak — Privacy-first screenshot redaction
-              </p>
-            </td>
-          </tr>
+            <!-- CTA button -->
+            <table cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+              <tr>
+                <td style="background:#10b981;border-radius:8px;">
+                  <a href="{{ .ConfirmationURL }}"
+                     style="display:inline-block;color:#ffffff;font-size:14px;font-weight:500;text-decoration:none;padding:13px 28px;">
+                    Sign in to PixelCloak
+                  </a>
+                </td>
+              </tr>
+            </table>
 
-        </table>
-      </td>
-    </tr>
-  </table>
+            <!-- Fallback link -->
+            <p style="margin:0 0 4px;font-size:12px;color:#a1a1aa;">
+              Or copy and paste this link into your browser:
+            </p>
+            <p style="margin:0;font-size:12px;color:#71717a;word-break:break-all;line-height:1.5;">
+              {{ .ConfirmationURL }}
+            </p>
+
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="padding-top:24px;" align="center">
+            <p style="margin:0 0 4px;font-size:12px;color:#a1a1aa;">
+              If you didn't request this, you can safely ignore this email.
+            </p>
+            <p style="margin:0;font-size:12px;color:#a1a1aa;">
+              &copy; PixelCloak &mdash; Local-first screenshot redaction
+            </p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
+
 </body>
 </html>

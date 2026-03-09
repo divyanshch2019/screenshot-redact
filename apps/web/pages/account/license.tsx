@@ -1,13 +1,16 @@
 import Link from 'next/link'
-import { ShieldCheck } from 'lucide-react'
+import { Check, Copy, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import Button from '../../components/Button'
 import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
 import { getAccessToken } from '../../lib/auth'
+import { apiFetch } from '../../lib/api'
 
 interface License {
   plan: string
+  licenseKey: string | null
   licenseLast4: string
   status: string
   maxDevices: number
@@ -15,11 +18,10 @@ interface License {
 
 type LoadState = 'idle' | 'loading' | 'no-auth' | 'loaded' | 'error' | 'no-license'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
-
 export default function LicensePage() {
   const [state, setState] = useState<LoadState>('idle')
   const [license, setLicense] = useState<License | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const load = () => {
     getAccessToken().then((token) => {
@@ -29,24 +31,28 @@ export default function LicensePage() {
       }
 
       setState('loading')
-      fetch(`${API_URL}/functions/v1/account-license`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      .then(async (res) => {
-        if (res.status === 404) {
-          setState('no-license')
-          return
-        }
-        if (!res.ok) throw new Error(`${res.status}`)
-        const data = (await res.json()) as License
-        setLicense(data)
-        setState('loaded')
-      })
-      .catch(() => setState('error'))
+      apiFetch<License>('/functions/v1/account-license', token)
+        .then((data) => {
+          setLicense(data)
+          setState('loaded')
+        })
+        .catch((err: unknown) => {
+          const status = err instanceof Error ? err.message : ''
+          setState(status === '404' ? 'no-license' : 'error')
+        })
     })
   }
 
   useEffect(() => { load() }, [])
+
+  const handleCopy = () => {
+    const key = license?.licenseKey
+    if (!key) return
+    navigator.clipboard.writeText(key).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
@@ -117,7 +123,6 @@ export default function LicensePage() {
               <div className="space-y-4">
                 {/* Vault card */}
                 <Card className="border-emerald-200 dark:border-emerald-800">
-                  {/* Header row */}
                   <div className="flex items-center gap-3 mb-6">
                     <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-500 shrink-0">
                       <ShieldCheck size={18} />
@@ -132,30 +137,64 @@ export default function LicensePage() {
                     </div>
                   </div>
 
-                  {/* Masked key display */}
-                  <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-4 py-4 mb-4">
-                    <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-2 uppercase tracking-wider font-medium">
-                      License key
-                    </p>
-                    <span className="font-mono text-base tracking-widest text-zinc-800 dark:text-zinc-200">
-                      RDX-···· -···· -{license.licenseLast4}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
-                    Your full license key was emailed at purchase. Check your inbox for the
-                    confirmation email, then enter it in the PixelCloak extension under{' '}
-                    <strong>Settings → Activate License</strong>.
-                  </p>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-600 mt-2">
-                    Can't find the email?{' '}
-                    <a
-                      href="mailto:support@pixelcloak.app"
-                      className="text-emerald-600 dark:text-emerald-400 hover:underline"
-                    >
-                      Contact support.
-                    </a>
-                  </p>
+                  {license.licenseKey ? (
+                    <>
+                      {/* Full key display with copy button */}
+                      <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-4 py-4 mb-4">
+                        <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-2 uppercase tracking-wider font-medium">
+                          License key
+                        </p>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-mono text-base tracking-widest text-zinc-800 dark:text-zinc-200 break-all">
+                            {license.licenseKey}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleCopy}
+                            aria-label="Copy license key"
+                            className="shrink-0"
+                          >
+                            {copied ? (
+                              <Check size={15} className="text-emerald-500" />
+                            ) : (
+                              <Copy size={15} />
+                            )}
+                            {copied ? 'Copied' : 'Copy'}
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
+                        Store this key securely. Enter it in the extension under{' '}
+                        <strong>Settings → Activate License</strong> to enable Pro.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      {/* Masked fallback for licenses predating encrypted storage */}
+                      <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-4 py-4 mb-4">
+                        <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-2 uppercase tracking-wider font-medium">
+                          License key
+                        </p>
+                        <span className="font-mono text-base tracking-widest text-zinc-800 dark:text-zinc-200">
+                          RDX-···· -···· -{license.licenseLast4}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
+                        Your full license key was emailed at purchase. Check your inbox, then
+                        enter it in the extension under <strong>Settings → Activate License</strong>.
+                      </p>
+                      <p className="text-xs text-zinc-400 dark:text-zinc-600 mt-2">
+                        Can't find the email?{' '}
+                        <a
+                          href="mailto:support@pixelcloak.app"
+                          className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                        >
+                          Contact support.
+                        </a>
+                      </p>
+                    </>
+                  )}
                 </Card>
 
                 {/* Details card */}

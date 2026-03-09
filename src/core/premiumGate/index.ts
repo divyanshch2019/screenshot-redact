@@ -1,23 +1,16 @@
-// Premium Gate — license activation and verification
-// API URL: set VITE_API_URL=https://<project>.supabase.co in .env
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
-const EXTENSION_VERSION = '0.1.0'
+// Premium Gate — license activation and validation
+// API URL: set VITE_API_BASE_URL=https://<project>.supabase.co in .env
+const API_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
 const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 const VERIFY_INTERVAL_MS = 24 * 60 * 60 * 1000 // 24 hours
 
-type VerifyResponse = {
-  valid: boolean
-  plan?: string
-  activationToken?: string
-  licenseLast4?: string
-  features?: {
-    unlimitedDownloads?: boolean
-    customRegex?: boolean
-    advancedDetection?: boolean
-    customShortcut?: boolean
-  }
-  error?: string
-}
+type ActivateResponse =
+  | { activationToken: string; plan: string; licenseLast4: string; maxDevices: number }
+  | { error: string }
+
+type ValidateResponse =
+  | { valid: true; plan: string }
+  | { valid: false; error: string }
 
 type StorageData = {
   deviceId?: string
@@ -27,12 +20,6 @@ type StorageData = {
   lastLicenseVerification?: number
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  LICENSE_INVALID: 'Invalid license key.',
-  LICENSE_EXPIRED: 'License has expired.',
-  LICENSE_REVOKED: 'License has been revoked.',
-  RATE_LIMIT_EXCEEDED: 'Too many attempts. Try again later.',
-}
 
 export async function ensureDeviceId(): Promise<string> {
   const data = (await chrome.storage.local.get('deviceId')) as StorageData
@@ -46,52 +33,50 @@ export async function activateLicense(
   licenseKey: string,
 ): Promise<{ ok: true; licenseLast4: string } | { ok: false; error: string }> {
   const deviceId = await ensureDeviceId()
+  const deviceName = `Chrome (${navigator.platform || 'Desktop'})`
 
   let res: Response
   try {
-    res = await fetch(`${API_URL}/functions/v1/license-verify`, {
+    res = await fetch(`${API_URL}/functions/v1/license-activate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ licenseKey, deviceId, extensionVersion: EXTENSION_VERSION }),
+      body: JSON.stringify({ licenseKey, deviceId, deviceName }),
     })
   } catch {
     return { ok: false, error: 'Network error. Check your connection.' }
   }
 
-  let body: VerifyResponse
+  let body: ActivateResponse
   try {
-    body = (await res.json()) as VerifyResponse
+    body = (await res.json()) as ActivateResponse
   } catch {
     return { ok: false, error: 'Unexpected server response.' }
   }
 
-  if (!body.valid) {
-    const code = body.error ?? 'UNKNOWN'
-    return { ok: false, error: ERROR_MESSAGES[code] ?? 'Activation failed. Please try again.' }
+  if ('error' in body) {
+    return { ok: false, error: body.error as string }
   }
 
-  const last4 = body.licenseLast4 ?? licenseKey.slice(-4)
   await chrome.storage.local.set({
     isPremium: true,
-    activationToken: body.activationToken ?? '',
-    licenseLast4: last4,
+    activationToken: body.activationToken,
+    licenseLast4: body.licenseLast4,
     lastLicenseVerification: Date.now(),
   })
 
-  return { ok: true, licenseLast4: last4 }
+  return { ok: true, licenseLast4: body.licenseLast4 }
 }
 
 export async function verifyOnStartup(): Promise<void> {
   const data = (await chrome.storage.local.get([
     'activationToken',
+    'deviceId',
     'isPremium',
     'lastLicenseVerification',
   ])) as StorageData
 
-  // Nothing to verify if no activation token
   if (!data.activationToken) return
 
-  // Skip if verified recently (within 24h)
   const lastVerified = data.lastLicenseVerification ?? 0
   if (Date.now() - lastVerified < VERIFY_INTERVAL_MS) return
 
@@ -99,33 +84,32 @@ export async function verifyOnStartup(): Promise<void> {
 
   let res: Response
   try {
-    res = await fetch(`${API_URL}/functions/v1/license-verify`, {
+    res = await fetch(`${API_URL}/functions/v1/license-validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ activationToken: data.activationToken, deviceId }),
     })
   } catch {
-    // Network failure — honour grace period
+    // Network failure — honour grace period, keep existing premium state
     if (Date.now() - lastVerified < GRACE_PERIOD_MS) return
     await chrome.storage.local.set({ isPremium: false })
     return
   }
 
-  let body: VerifyResponse
+  let body: ValidateResponse
   try {
-    body = (await res.json()) as VerifyResponse
+    body = (await res.json()) as ValidateResponse
   } catch {
     return
   }
 
   if (body.valid) {
-    const update: Partial<StorageData> = {
+    await chrome.storage.local.set({
       isPremium: true,
       lastLicenseVerification: Date.now(),
-    }
-    if (body.activationToken) update.activationToken = body.activationToken
-    await chrome.storage.local.set(update)
+    })
   } else {
+    // Explicit server rejection — clear token so activation screen shows next open
     await chrome.storage.local.set({ isPremium: false, activationToken: '' })
   }
 }

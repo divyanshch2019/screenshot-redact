@@ -42,13 +42,7 @@ function GearIcon() {
   )
 }
 
-function CrownIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-      <path d="M2 6l3.293 4.39L10 2l4.707 8.39L18 6l-1.5 9h-13L2 6z" />
-    </svg>
-  )
-}
+// ─── Main Popup ───────────────────────────────────────────────────────────────
 
 export function Popup() {
   const [usage, setUsage] = useState<UsageInfo | null>(null)
@@ -59,17 +53,17 @@ export function Popup() {
       .then((data) => {
         if (data['isPremium'] === true) {
           setUsage({ kind: 'premium' })
-          return
-        }
-        const today = new Date().toISOString().slice(0, 10)
-        const count =
-          data['lastUsageDate'] === today
-            ? typeof data['usageCount'] === 'number'
-              ? data['usageCount']
+        } else {
+          const today = new Date().toISOString().slice(0, 10)
+          const count =
+            data['lastUsageDate'] === today
+              ? typeof data['usageCount'] === 'number'
+                ? data['usageCount']
+                : 0
               : 0
-            : 0
-        const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 5
-        setUsage({ kind: 'free', count, limit })
+          const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 5
+          setUsage({ kind: 'free', count, limit })
+        }
       })
   }, [])
 
@@ -130,20 +124,18 @@ export function Popup() {
             Settings
           </button>
 
-          <button
-            type="button"
-            className="flex flex-col items-end text-sm font-medium
-              text-emerald-500 hover:text-emerald-600
-              dark:text-emerald-400 dark:hover:text-emerald-300
-              transition-all duration-150 hover:-translate-y-px"
-            onClick={() => chrome.runtime.openOptionsPage()}
-          >
-            <span className="flex items-center gap-1.5">
-              <CrownIcon />
-              Upgrade to Pro
-            </span>
-            <span className="text-xs font-normal opacity-75 mt-0.5">Unlimited • Custom patterns</span>
-          </button>
+          {usage?.kind === 'free' && (
+            <button
+              type="button"
+              className="text-sm font-medium
+                text-emerald-500 hover:text-emerald-600
+                dark:text-emerald-400 dark:hover:text-emerald-300
+                transition-all duration-150 hover:-translate-y-px underline underline-offset-2"
+              onClick={() => chrome.runtime.openOptionsPage()}
+            >
+              Activate license
+            </button>
+          )}
         </div>
       </main>
     </div>

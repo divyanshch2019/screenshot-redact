@@ -6,9 +6,7 @@
     "moduleResolution": "bundler",
     "noEmit": true,
     "strict": true,
-    "target": "ES2022",
-    "types": [
-      "https://esm.sh/@supabase/functions-js/src/edge-runtime.d.ts"
-    ]
-  }
+    "target": "ES2022"
+  },
+  "include": ["**/*.ts", "deno.d.ts"]
 }

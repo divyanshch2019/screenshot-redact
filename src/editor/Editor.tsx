@@ -5,6 +5,7 @@ import { addRedaction, clearRedactions, updateRedaction, removeRedaction, export
 import { detectSensitiveBlocks, DEFAULT_DETECTION_ENABLED } from '../core/detection'
 import type { DetectionType, DetectionEnabled, DOMTextBlock } from '../core/detection'
 import { canExport, recordExport } from '../core/usageLimiter'
+import { activateLicense } from '../core/premiumGate'
 import { domBlocksPromise } from './index'
 
 type Props = {
@@ -396,11 +397,15 @@ export function Editor({ imageData }: Props) {
   const [copySuccess, setCopySuccess] = useState(false)
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false)
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false)
-  const [bannerDismissed, setBannerDismissed] = useState(false)
   const [sidebarRegex, setSidebarRegex] = useState('')
   const [sidebarRegexError, setSidebarRegexError] = useState<string | null>(null)
   const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
   const [captureToast, setCaptureToast] = useState(false)
+  const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false)
+  const [activationKey, setActivationKey] = useState('')
+  const [activationLoading, setActivationLoading] = useState(false)
+  const [activationError, setActivationError] = useState<string | null>(null)
+  const [activationSuccess, setActivationSuccess] = useState(false)
 
   const mode = useUIState((s) => s.mode)
   const setMode = useUIState((s) => s.setMode)
@@ -879,6 +884,31 @@ export function Editor({ imageData }: Props) {
     setSidebarRegex('')
   }
 
+  const ACTIVATION_ERROR_MESSAGES: Record<string, string> = {
+    INVALID_LICENSE: 'License key not found. Please check and try again.',
+    LICENSE_EXPIRED: 'This license has expired.',
+    MAX_DEVICES_REACHED: 'Device limit reached. Please deactivate another device first.',
+    ALREADY_ACTIVATED: 'License already active on this device.',
+  }
+
+  async function handleActivateLicense() {
+    const key = activationKey.trim()
+    if (!key) return
+    setActivationLoading(true)
+    setActivationError(null)
+    const result = await activateLicense(key)
+    setActivationLoading(false)
+    if (result.ok) {
+      setActivationSuccess(true)
+      setActivationKey('')
+      setIsLicenseFormOpen(false)
+      setIsPremium(true)
+      setUsageInfo(null)
+    } else {
+      setActivationError(ACTIVATION_ERROR_MESSAGES[result.error] ?? 'Activation failed. Please try again.')
+    }
+  }
+
   if (!workingImageData) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50 dark:bg-[#0F172A]">
@@ -1142,26 +1172,6 @@ export function Editor({ imageData }: Props) {
         </div>
       </header>
 
-      {/* Upgrade banner — free users only, dismissible */}
-      {!isPremium && !bannerDismissed && (
-        <div className="flex items-center justify-between gap-3 px-6 py-2 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-100 dark:border-emerald-900/60">
-          <button
-            type="button"
-            className="text-sm text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 transition-colors text-left"
-            onClick={openPricing}
-          >
-            ✨ Upgrade to Pro for unlimited exports
-          </button>
-          <button
-            type="button"
-            aria-label="Dismiss"
-            className="shrink-0 text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 transition-colors"
-            onClick={() => setBannerDismissed(true)}
-          >
-            <XIcon />
-          </button>
-        </div>
-      )}
 
       {/* Body */}
       <main className="flex flex-1 overflow-hidden">
@@ -1211,8 +1221,8 @@ export function Editor({ imageData }: Props) {
                     <div
                       key={key}
                       className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
-                      title="Available in PixelCloak Pro"
-                      onClick={openPricing}
+                      title="Activate Pro to unlock"
+                      onClick={() => setIsSettingsOpen(true)}
                     >
                       <input
                         type="checkbox"
@@ -1266,8 +1276,8 @@ export function Editor({ imageData }: Props) {
                 ) : (
                   <div
                     className="flex items-start gap-3 cursor-pointer group"
-                    title="Available in PixelCloak Pro"
-                    onClick={openPricing}
+                    title="Activate Pro to unlock"
+                    onClick={() => setIsSettingsOpen(true)}
                   >
                     <div className="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center text-gray-400 dark:text-slate-500">
                       <LockIcon />
@@ -1310,13 +1320,10 @@ export function Editor({ imageData }: Props) {
                     </p>
                     <button
                       type="button"
-                      className="w-full px-4 py-2 rounded-lg text-sm font-medium
-                        bg-emerald-500 hover:bg-emerald-600 text-white
-                        dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
-                        transition-all duration-150"
-                      onClick={() => setIsUpgradeModalOpen(true)}
+                      className="text-sm text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 transition-colors underline underline-offset-2"
+                      onClick={() => { setIsSettingsOpen(true); setIsLicenseFormOpen(true) }}
                     >
-                      Upgrade to Pro
+                      Activate license
                     </button>
                   </div>
                 )}
@@ -1483,8 +1490,8 @@ export function Editor({ imageData }: Props) {
                     <div
                       key={key}
                       className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
-                      title="Available in PixelCloak Pro"
-                      onClick={openPricing}
+                      title="Activate Pro to unlock"
+                      onClick={() => setIsSettingsOpen(true)}
                     >
                       <input
                         type="checkbox"
@@ -1572,19 +1579,60 @@ export function Editor({ imageData }: Props) {
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    <p className="text-sm text-gray-500 dark:text-slate-400">
-                      Upgrade to Pro to add custom regex detection patterns.
-                    </p>
+                  <p className="text-sm text-gray-500 dark:text-slate-400">
+                    Custom regex patterns require a Pro license.{' '}
                     <button
                       type="button"
-                      className="w-full px-4 py-2 rounded-lg text-sm font-medium
-                        bg-emerald-500 hover:bg-emerald-600 text-white
-                        dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
-                        transition-all duration-150"
-                      onClick={openPricing}
+                      className="text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 underline underline-offset-2 transition-colors"
+                      onClick={() => setIsLicenseFormOpen(true)}
                     >
-                      Upgrade to Pro
+                      Activate license
+                    </button>
+                  </p>
+                )}
+              </div>
+
+              {/* License */}
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">License</h3>
+                {activationSuccess && (
+                  <p className="text-sm text-emerald-600 dark:text-emerald-400 mb-3">License activated successfully!</p>
+                )}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm text-gray-900 dark:text-slate-100">
+                    {isPremium ? (
+                      <span>Status: <span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span></span>
+                    ) : (
+                      <span>Status: <span className="font-semibold">Free</span></span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-sm text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 underline underline-offset-2 transition-colors"
+                    onClick={() => { setIsLicenseFormOpen((v) => !v); setActivationError(null); setActivationSuccess(false) }}
+                  >
+                    {isPremium ? 'Update license key' : 'Activate license'}
+                  </button>
+                </div>
+                {isLicenseFormOpen && (
+                  <div className="space-y-2 mt-2">
+                    <input
+                      type="text"
+                      placeholder="Enter license key"
+                      value={activationKey}
+                      onChange={(e) => { setActivationKey(e.target.value); setActivationError(null) }}
+                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    />
+                    {activationError && (
+                      <p className="text-xs text-red-500 dark:text-red-400">{activationError}</p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={activationLoading || !activationKey.trim()}
+                      className="w-full px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                      onClick={handleActivateLicense}
+                    >
+                      {activationLoading ? 'Activating…' : 'Activate'}
                     </button>
                   </div>
                 )}
