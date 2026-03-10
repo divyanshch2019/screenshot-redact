@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Shield, Cpu, Zap, Check } from 'lucide-react'
+import { Shield, Cpu, Zap, Check, Code, Headphones, Briefcase, Camera } from 'lucide-react'
+import AnimateIn from '../components/AnimateIn'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import Container from '../components/Container'
@@ -8,19 +9,43 @@ import Footer from '../components/Footer'
 import Header from '../components/Header'
 
 const FREE_FEATURES = [
-  '3 exports per day',
+  '5 exports per day',
   'Email and phone detection',
-  'SSN and credit card detection',
-  'API key and JWT detection',
+  'Credit card detection',
+  'Manual redaction canvas',
   'PNG export',
 ]
 
 const PRO_FEATURES = [
   'Unlimited exports',
+  'SSN, API key & JWT detection',
   'Custom regex patterns',
-  'Advanced detection types',
   'Custom keyboard shortcuts',
+  '3-device license',
   'Priority support',
+]
+
+const USE_CASES = [
+  {
+    icon: <Code size={18} />,
+    title: 'Developers',
+    description: 'Share API responses, logs, and bug reports without leaking keys, tokens, or credentials.',
+  },
+  {
+    icon: <Headphones size={18} />,
+    title: 'Support Teams',
+    description: 'Attach screenshots to tickets and emails without exposing customer PII or internal identifiers.',
+  },
+  {
+    icon: <Briefcase size={18} />,
+    title: 'Consultants',
+    description: 'Send client deliverables with sensitive data pre-redacted — no editing in external tools.',
+  },
+  {
+    icon: <Camera size={18} />,
+    title: 'Content Creators',
+    description: 'Publish tutorials and walkthroughs without accidentally revealing account details or personal info.',
+  },
 ]
 
 const FAQ = [
@@ -30,7 +55,7 @@ const FAQ = [
   },
   {
     q: 'What sensitive data does PixelCloak detect?',
-    a: 'Emails, phone numbers, SSNs, credit card numbers, API keys, and JWTs by default. Pro users can add their own regex patterns on top.',
+    a: 'Free: emails, phone numbers, and credit cards. Pro adds SSN, API keys, JWT tokens, and unlimited custom regex patterns.',
   },
   {
     q: 'How many devices can I use one license on?',
@@ -44,133 +69,222 @@ export default function Home() {
       <Header />
 
       {/* ── Hero ─────────────────────────────────────────────────── */}
-      <section className="pt-24 pb-20 sm:pt-32 sm:pb-28">
+      <section className="pt-24 pb-20 sm:pt-32 sm:pb-28 bg-white dark:bg-zinc-950">
         <Container>
-          {/* Text constrained to 1000/φ ≈ 618px — golden ratio proportion */}
-          <div className="max-w-[618px]">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-medium mb-6">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-              Privacy-first · Processes locally
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+            <div>
+              <AnimateIn>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-medium mb-6">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  Privacy-first · Processes locally
+                </div>
+              </AnimateIn>
+
+              <AnimateIn delay={80}>
+                <h1 className="text-4xl sm:text-5xl font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50 mb-5">
+                  Share screenshots{' '}
+                  <span className="text-emerald-500">without exposing sensitive information</span>
+                </h1>
+              </AnimateIn>
+
+              <AnimateIn delay={160}>
+                <p className="text-lg text-zinc-500 dark:text-zinc-400 leading-relaxed mb-8">
+                  Automatically detect and redact emails, API keys, tokens, and personal information
+                  before sharing screenshots. All processing happens locally — nothing leaves your
+                  device.
+                </p>
+              </AnimateIn>
+
+              <AnimateIn delay={240}>
+                <div className="flex flex-wrap gap-3">
+                  <a
+                    href="https://chrome.google.com/webstore"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button size="lg">Install Extension</Button>
+                  </a>
+                  <Link href="/pricing">
+                    <Button variant="secondary" size="lg">Upgrade to Pro</Button>
+                  </Link>
+                </div>
+              </AnimateIn>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50 mb-5">
-              Share screenshots{' '}
-              <span className="text-emerald-500">without exposing sensitive information</span>
-            </h1>
-
-            <p className="text-lg text-zinc-500 dark:text-zinc-400 leading-relaxed mb-8">
-              Automatically detect and redact emails, API keys, tokens, and personal information
-              before sharing screenshots. All processing happens locally — nothing leaves your
-              device.
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              <a
-                href="https://chrome.google.com/webstore"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button size="lg">Install Extension</Button>
-              </a>
-              <Link href="/pricing">
-                <Button variant="secondary" size="lg">
-                  Upgrade to Pro
-                </Button>
-              </Link>
+            {/* Floating editor mockup */}
+            <div className="hidden lg:flex items-center justify-center">
+              <AnimateIn delay={200} fade>
+                <div className="animate-float w-full max-w-sm bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-2xl overflow-hidden">
+                  <div className="flex items-center gap-2 px-4 py-3 bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                    <span className="text-xs text-zinc-400 ml-2 font-medium">PixelCloak</span>
+                  </div>
+                  <div className="p-5 space-y-3 bg-zinc-50 dark:bg-zinc-950">
+                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-2/3" />
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-20 shrink-0" />
+                      <div className="h-4 bg-zinc-900 dark:bg-zinc-100 rounded w-36" />
+                    </div>
+                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-5/6" />
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-16 shrink-0" />
+                      <div className="h-4 bg-zinc-900 dark:bg-zinc-100 rounded w-44" />
+                    </div>
+                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-3/5" />
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-24 shrink-0" />
+                      <div className="h-4 bg-emerald-100 dark:bg-emerald-900/40 border border-emerald-400 dark:border-emerald-600 rounded w-32" />
+                    </div>
+                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-4/5" />
+                  </div>
+                  <div className="px-5 py-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-white dark:bg-zinc-900">
+                    <span className="text-xs text-zinc-400 dark:text-zinc-500">3 items redacted</span>
+                    <span className="text-xs font-semibold text-white bg-emerald-500 px-3 py-1 rounded-lg">Export PNG</span>
+                  </div>
+                </div>
+              </AnimateIn>
             </div>
+
           </div>
         </Container>
       </section>
 
       {/* ── Why PixelCloak ───────────────────────────────────────── */}
-      <section id="why" className="py-16 border-t border-zinc-200 dark:border-zinc-800">
+      <section id="why" className="py-20 border-t-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50">
         <Container>
-          <h2 className="text-2xl font-semibold mb-2">Why PixelCloak</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-10">
-            Built for engineers, support teams, and anyone who shares screenshots as part of their
-            work.
-          </p>
-
+          <AnimateIn>
+            <h2 className="text-2xl font-semibold mb-2">Why PixelCloak</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-10">
+              Built for engineers, support teams, and anyone who shares screenshots as part of their work.
+            </p>
+          </AnimateIn>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <FeatureCard
-              icon={<Shield size={18} />}
-              title="Privacy-first"
-              description="Your screenshots never leave your browser. No cloud uploads, no server processing, no data retention."
-            />
-            <FeatureCard
-              icon={<Cpu size={18} />}
-              title="Local processing"
-              description="OCR and detection run entirely on-device. Fast, offline-capable, and completely private by design."
-            />
-            <FeatureCard
-              icon={<Zap size={18} />}
-              title="Automatic detection"
-              description="Recognizes emails, API keys, SSNs, credit cards, phone numbers, and JWTs without any configuration."
-            />
+            {[
+              { icon: <Shield size={18} />, title: 'Privacy-first', description: 'Your screenshots never leave your browser. No cloud uploads, no server processing, no data retention.' },
+              { icon: <Cpu size={18} />, title: 'Local processing', description: 'OCR and detection run entirely on-device. Fast, offline-capable, and completely private by design.' },
+              { icon: <Zap size={18} />, title: 'Automatic detection', description: 'Recognizes emails, API keys, SSNs, credit cards, phone numbers, and JWTs without any configuration.' },
+            ].map((card, i) => (
+              <AnimateIn key={card.title} delay={i * 100}>
+                <FeatureCard icon={card.icon} title={card.title} description={card.description} />
+              </AnimateIn>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* ── Who uses it ──────────────────────────────────────────── */}
+      <section className="py-20 border-t-2 border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950">
+        <Container>
+          <AnimateIn>
+            <h2 className="text-2xl font-semibold mb-2">Who uses PixelCloak</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-10">
+              Anyone who shares screenshots as part of their work.
+            </p>
+          </AnimateIn>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {USE_CASES.map((uc, i) => (
+              <AnimateIn key={uc.title} delay={i * 80}>
+                <FeatureCard icon={uc.icon} title={uc.title} description={uc.description} />
+              </AnimateIn>
+            ))}
           </div>
         </Container>
       </section>
 
       {/* ── Free vs Pro ──────────────────────────────────────────── */}
-      <section id="features" className="py-16 border-t border-zinc-200 dark:border-zinc-800">
+      <section id="features" className="py-20 border-t-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50">
         <Container>
-          <h2 className="text-2xl font-semibold mb-2">Features</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-10">
-            Start free. Upgrade when you need more.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Free card */}
-            <Card>
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
-                Free
-              </p>
-              <p className="text-3xl font-semibold mb-1">$0</p>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">Forever</p>
-              <ul className="space-y-3">
-                {FREE_FEATURES.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <Check size={15} className="text-zinc-400 dark:text-zinc-600 mt-0.5 shrink-0" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-
-            {/* Pro card */}
-            <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/20">
-              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">
-                Pro
-              </p>
-              <p className="text-3xl font-semibold mb-1">$9.99</p>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">One-time payment</p>
-              <ul className="space-y-3 mb-8">
-                {PRO_FEATURES.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
-                    <Check size={15} className="text-emerald-500 mt-0.5 shrink-0" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/pricing">
-                <Button className="w-full">Upgrade to Pro</Button>
-              </Link>
-            </Card>
+          <AnimateIn>
+            <h2 className="text-2xl font-semibold mb-2">Features</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-10">
+              Start free. Upgrade when you need more.
+            </p>
+          </AnimateIn>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+            <AnimateIn className="h-full">
+              <Card className="h-full flex flex-col">
+                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">Free</p>
+                <p className="text-3xl font-semibold mb-1">$0</p>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">Forever</p>
+                <ul className="space-y-3 flex-1">
+                  {FREE_FEATURES.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5 text-sm text-zinc-600 dark:text-zinc-400">
+                      <Check size={15} className="text-zinc-400 dark:text-zinc-600 mt-0.5 shrink-0" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </AnimateIn>
+            <AnimateIn delay={100} className="h-full">
+              <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 h-full flex flex-col">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Pro</p>
+                  <span className="text-xs font-semibold text-white bg-emerald-500 px-2.5 py-0.5 rounded-full">Popular</span>
+                </div>
+                <p className="text-3xl font-semibold mb-1">$9.99</p>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">One-time payment</p>
+                <ul className="space-y-3 mb-8 flex-1">
+                  {PRO_FEATURES.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
+                      <Check size={15} className="text-emerald-500 mt-0.5 shrink-0" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/pricing">
+                  <Button className="w-full">Upgrade to Pro</Button>
+                </Link>
+              </Card>
+            </AnimateIn>
           </div>
         </Container>
       </section>
 
-      {/* ── FAQ ──────────────────────────────────────────────────── */}
-      <section className="py-16 border-t border-zinc-200 dark:border-zinc-800">
+      {/* ── Pricing teaser ───────────────────────────────────────── */}
+      <section className="py-20 border-t-2 border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950">
         <Container>
-          <h2 className="text-2xl font-semibold mb-10">FAQ</h2>
-          {/* Also constrained to golden ratio width */}
-          <div className="space-y-8 max-w-[618px]">
-            {FAQ.map(({ q, a }) => (
-              <div key={q}>
-                <p className="font-medium mb-1.5">{q}</p>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">{a}</p>
+          <AnimateIn>
+            <div className="rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 px-8 py-14 text-center shadow-xl shadow-emerald-500/20 dark:shadow-emerald-900/40">
+              <p className="text-xs font-semibold text-emerald-200 uppercase tracking-widest mb-3">One-time · No subscription</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-white mb-3">Ready to upgrade?</h2>
+              <p className="text-emerald-100 text-sm mb-8 max-w-sm mx-auto leading-relaxed">
+                Unlock unlimited exports, advanced detection, and custom patterns for a single payment.
+              </p>
+              <div className="flex flex-wrap gap-3 justify-center">
+                <Link href="/pricing">
+                  <button className="inline-flex items-center justify-center gap-2 font-semibold rounded-xl px-6 py-3 text-sm bg-white text-emerald-700 hover:bg-emerald-50 transition-all duration-150 shadow-sm">
+                    View Pricing
+                  </button>
+                </Link>
+                <a href="https://chrome.google.com/webstore" target="_blank" rel="noopener noreferrer">
+                  <button className="inline-flex items-center justify-center gap-2 font-medium rounded-xl px-6 py-3 text-sm text-white border border-white/40 hover:bg-white/10 transition-all duration-150">
+                    Install Free
+                  </button>
+                </a>
               </div>
+            </div>
+          </AnimateIn>
+        </Container>
+      </section>
+
+      {/* ── FAQ ──────────────────────────────────────────────────── */}
+      <section className="py-20 border-t-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50">
+        <Container>
+          <AnimateIn>
+            <h2 className="text-2xl font-semibold mb-10">FAQ</h2>
+          </AnimateIn>
+          <div className="space-y-8 max-w-[618px]">
+            {FAQ.map(({ q, a }, i) => (
+              <AnimateIn key={q} delay={i * 80}>
+                <div>
+                  <p className="font-medium mb-1.5">{q}</p>
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">{a}</p>
+                </div>
+              </AnimateIn>
             ))}
           </div>
         </Container>

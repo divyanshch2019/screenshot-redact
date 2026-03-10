@@ -1,7 +1,8 @@
 import Link from 'next/link'
-import { Check } from 'lucide-react'
+import { Check, Copy, Monitor } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
+import Button from '../../components/Button'
 import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
@@ -16,11 +17,13 @@ interface Me {
 
 interface License {
   plan: string
+  licenseKey: string | null
   licenseLast4: string
   status: string
   maxDevices: number
   purchasedAt: string | null
   activeDevices: number
+  devices: Array<{ name: string | null; deviceLast4: string | null; lastSeen: string }>
 }
 
 type LoadState = 'idle' | 'loading' | 'no-auth' | 'loaded' | 'error'
@@ -37,6 +40,15 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
+function formatRelativeDate(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime()
+  const days = Math.floor(diff / 86400000)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 30) return `${days} days ago`
+  return formatDate(iso)
+}
+
 export default function Account() {
   const router = useRouter()
   const paymentSuccess = router.query.payment === 'success'
@@ -44,6 +56,7 @@ export default function Account() {
   const [me, setMe] = useState<Me | null>(null)
   const [license, setLicense] = useState<License | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const load = () => {
     getAccessToken().then((tok) => {
@@ -68,6 +81,15 @@ export default function Account() {
 
   useEffect(() => { load() }, [])
 
+  const handleCopy = () => {
+    const key = license?.licenseKey
+    if (!key) return
+    navigator.clipboard.writeText(key).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
+
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Header />
@@ -76,7 +98,7 @@ export default function Account() {
       {paymentSuccess && !bannerDismissed && (
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800 px-4 py-3">
           <Container>
-            <div className="flex items-center justify-between gap-4 max-w-[618px]">
+            <div className="flex items-center justify-between gap-4">
               <p className="text-sm text-emerald-800 dark:text-emerald-300">
                 <span className="font-medium">Payment successful.</span>{' '}
                 Your PixelCloak Pro license is now active.
@@ -101,143 +123,225 @@ export default function Account() {
         </div>
       )}
 
-      <section className="py-16">
+      <section className="py-12">
         <Container>
-          <div className="max-w-[618px]">
-            <h1 className="text-2xl font-semibold mb-8">
+          <div className="mb-8">
+            <h1 className="text-2xl font-semibold">
               {me?.name ? `Welcome, ${me.name}` : 'Account'}
             </h1>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+              Manage your PixelCloak account and devices
+            </p>
+          </div>
 
-            {state === 'loading' && (
-              <p className="text-sm text-zinc-400 dark:text-zinc-600">Loading…</p>
-            )}
+          {state === 'loading' && (
+            <p className="text-sm text-zinc-400 dark:text-zinc-600">Loading…</p>
+          )}
 
-            {state === 'no-auth' && (
-              <Card className="text-center py-12">
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
-                  Sign in to view your account and license details.
+          {state === 'no-auth' && (
+            <Card className="text-center py-12 max-w-sm">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
+                Sign in to view your account and license details.
+              </p>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors duration-150"
+              >
+                Sign in
+              </Link>
+            </Card>
+          )}
+
+          {state === 'error' && (
+            <Card className="max-w-sm">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
+                Something went wrong loading your account.
+              </p>
+              <button
+                onClick={load}
+                className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                Try again
+              </button>
+            </Card>
+          )}
+
+          {state === 'loaded' && me && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+              {/* ── Account Summary ── */}
+              <Card className="shadow-sm">
+                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
+                  Account Summary
                 </p>
-                <Link
-                  href="/login"
-                  className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors duration-150"
-                >
-                  Sign in
-                </Link>
-              </Card>
-            )}
-
-            {state === 'error' && (
-              <Card>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
-                  Something went wrong loading your account.
-                </p>
-                <button
-                  onClick={load}
-                  className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
-                >
-                  Try again
-                </button>
-              </Card>
-            )}
-
-            {state === 'loaded' && me && (
-              <div className="space-y-4">
-                {/* Profile + Plan card */}
-                <Card>
-                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
-                    Account
-                  </p>
-                  <div className="space-y-3">
-                    {me.name && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Name</span>
-                        <span className="text-sm font-medium">{me.name}</span>
-                      </div>
+                <div className="space-y-4">
+                  {me.name && (
+                    <div>
+                      <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">Name</p>
+                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{me.name}</p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">Email</p>
+                    <p className="text-sm text-zinc-900 dark:text-zinc-100">{me.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">Plan Status</p>
+                    {license ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                        Premium Active
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
+                        Free
+                      </span>
                     )}
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-zinc-500 dark:text-zinc-400">Email</span>
-                      <span className="text-sm font-medium">{me.email}</span>
+                  </div>
+                  {license && (
+                    <div>
+                      <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">License Status</p>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 capitalize">
+                        <Check size={11} />
+                        {license.status}
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-zinc-500 dark:text-zinc-400">Plan</span>
-                      {license ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                          PixelCloak Pro
-                        </span>
-                      ) : (
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Free</span>
-                      )}
+                  )}
+                </div>
+              </Card>
+
+              {/* ── License Key (pro) OR Upgrade CTA (free) ── */}
+              {license ? (
+                <Card className="shadow-sm">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
+                    License Key
+                  </p>
+                  <div>
+                    <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-2">Your License</p>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 bg-zinc-50 dark:bg-zinc-900 rounded-lg px-4 py-3 border border-zinc-200 dark:border-zinc-700">
+                        <p className="font-mono text-sm text-zinc-800 dark:text-zinc-200 tracking-wider">
+                          {license.licenseKey
+                            ? `${license.licenseKey.slice(0, 4)}-••••-••••-${license.licenseLast4}`
+                            : `RDX-····-····-${license.licenseLast4}`}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleCopy}
+                        disabled={!license.licenseKey}
+                        aria-label="Copy license key"
+                        className="shrink-0 border border-zinc-200 dark:border-zinc-700"
+                      >
+                        {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                        <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
+                      </Button>
                     </div>
+                    <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2">Keep your license key secure and private</p>
+                  </div>
+                  <div className="mt-5 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+                    <Link
+                      href="/account/license"
+                      className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors duration-150"
+                    >
+                      View full details →
+                    </Link>
                   </div>
                 </Card>
+              ) : (
+                <Card className="shadow-sm">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
+                    Upgrade to PixelCloak Pro
+                  </p>
+                  <ul className="space-y-2.5 mb-6">
+                    {PRO_BENEFITS.map((b) => (
+                      <li key={b} className="flex items-center gap-2.5 text-sm text-zinc-600 dark:text-zinc-400">
+                        <Check size={14} className="text-emerald-500 shrink-0" />
+                        {b}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors duration-150"
+                  >
+                    Upgrade to Pro
+                  </Link>
+                </Card>
+              )}
 
-                {license ? (
-                  /* Pro — license key + details */
-                  <Card>
-                    <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
-                      License
+              {/* ── Active Devices ── (full width, pro only) */}
+              {license && license.devices.length > 0 && (
+                <Card className="lg:col-span-2 shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                      Active Devices
                     </p>
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Key ending</span>
-                        <span className="font-mono text-sm text-zinc-700 dark:text-zinc-300">
-                          ···· -{license.licenseLast4}
+                    <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-3 py-1 rounded-lg">
+                      {license.activeDevices} of {license.maxDevices} devices
+                    </span>
+                  </div>
+                  <div className="space-y-3">
+                    {license.devices.map((device, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between gap-4 p-4 bg-zinc-50 dark:bg-zinc-900 rounded-lg border border-zinc-100 dark:border-zinc-800"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 bg-white dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shrink-0">
+                            <Monitor size={16} className="text-emerald-500" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                              {device.name ?? 'Unknown device'}
+                              {device.deviceLast4 && (
+                                <span className="font-mono font-normal text-zinc-400 dark:text-zinc-500 ml-1.5">
+                                  ({device.deviceLast4})
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
+                              Active · {formatRelativeDate(device.lastSeen)}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0">
+                          Active
                         </span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Active devices</span>
-                        <span className="text-sm font-medium">{license.activeDevices} / {license.maxDevices}</span>
-                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* ── Billing ── (full width, pro only) */}
+              {license && (
+                <Card className="lg:col-span-2 shadow-sm">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
+                    Billing &amp; Subscription
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">PixelCloak Pro</p>
                       {license.purchasedAt && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-zinc-500 dark:text-zinc-400">Purchased</span>
-                          <span className="text-sm font-medium">{formatDate(license.purchasedAt)}</span>
-                        </div>
+                        <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
+                          Purchased {formatDate(license.purchasedAt)}
+                        </p>
                       )}
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">Support</span>
-                        <a
-                          href="mailto:support@pixelcloak.app"
-                          className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors duration-150"
-                        >
-                          support@pixelcloak.app
-                        </a>
-                      </div>
                     </div>
-                    <div className="mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                      <Link
-                        href="/account/license"
-                        className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors duration-150"
-                      >
-                        View full license details →
-                      </Link>
-                    </div>
-                  </Card>
-                ) : (
-                  /* Free — upgrade CTA with benefits */
-                  <Card>
-                    <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
-                      Upgrade to PixelCloak Pro
-                    </p>
-                    <ul className="space-y-2.5 mb-6">
-                      {PRO_BENEFITS.map((b) => (
-                        <li key={b} className="flex items-center gap-2.5 text-sm text-zinc-600 dark:text-zinc-400">
-                          <Check size={14} className="text-emerald-500 shrink-0" />
-                          {b}
-                        </li>
-                      ))}
-                    </ul>
-                    <Link
-                      href="/pricing"
-                      className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors duration-150"
+                    <a
+                      href="mailto:support@pixelcloak.app"
+                      className="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 border border-zinc-200 dark:border-zinc-700 px-4 py-2 rounded-lg transition-colors duration-150"
                     >
-                      Upgrade to Pro
-                    </Link>
-                  </Card>
-                )}
-              </div>
-            )}
-          </div>
+                      Contact support
+                    </a>
+                  </div>
+                </Card>
+              )}
+
+            </div>
+          )}
         </Container>
       </section>
     </div>

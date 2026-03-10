@@ -2,6 +2,7 @@ import type { AppProps } from 'next/app'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { API_BASE_URL } from '../lib/api'
+import SaleBanner from '../components/SaleBanner'
 import '../styles/globals.css'
 
 const SUPABASE_ANON_KEY =
@@ -16,13 +17,17 @@ export default function App({ Component, pageProps }: AppProps) {
   const [nameError, setNameError] = useState<string | null>(null)
   const checkedRef = useRef(false)
 
-  // Apply saved or system-preferred theme on first mount to avoid flash
+  // _document.tsx applies initial theme before hydration.
+  // This effect follows OS theme changes when no manual preference is set.
   useEffect(() => {
-    const stored = localStorage.getItem('theme')
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    if (stored === 'dark' || (!stored && prefersDark)) {
-      document.documentElement.classList.add('dark')
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (!localStorage.getItem('theme')) {
+        document.documentElement.classList.toggle('dark', e.matches)
+      }
     }
+    mq.addEventListener('change', handleChange)
+    return () => mq.removeEventListener('change', handleChange)
   }, [])
 
   // Keep sb-token in sync with Supabase auth state + check name on first login
@@ -81,6 +86,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
   return (
     <>
+      <SaleBanner />
       <Component {...pageProps} />
 
       {showNameModal && (

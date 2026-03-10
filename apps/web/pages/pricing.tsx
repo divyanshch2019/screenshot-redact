@@ -9,19 +9,23 @@ import Header from '../components/Header'
 import { getAccessToken } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
+const SALE_ENABLED = process.env.NEXT_PUBLIC_SALE_ENABLED === 'true'
+const SALE_PRICE = process.env.NEXT_PUBLIC_SALE_PRICE ?? null
+const SALE_BADGE = process.env.NEXT_PUBLIC_SALE_BADGE ?? 'Sale'
+
 const FREE_FEATURES = [
-  '3 exports per day',
-  'Email, phone, SSN detection',
-  'Credit card and API key detection',
-  'JWT detection',
+  '5 exports per day',
+  'Email and phone detection',
+  'Credit card detection',
+  'Manual redaction canvas',
   'PNG export',
 ]
 
 const PRO_FEATURES = [
   'Everything in Free',
   'Unlimited exports',
+  'SSN, API key & JWT detection',
   'Custom regex detection patterns',
-  'Advanced detection types',
   'Custom keyboard shortcuts',
   '3-device license',
   'Priority support',
@@ -120,10 +124,24 @@ export default function Pricing() {
 
             {/* Pro */}
             <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/20">
-              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">
-                Pro
-              </p>
-              <p className="text-4xl font-semibold mb-1">$9.99</p>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                  Pro
+                </p>
+                {SALE_ENABLED && (
+                  <span className="text-xs font-semibold text-white bg-emerald-500 px-2.5 py-0.5 rounded-full">
+                    {SALE_BADGE}
+                  </span>
+                )}
+              </div>
+              {SALE_ENABLED && SALE_PRICE ? (
+                <div className="flex items-baseline gap-2 mb-1">
+                  <p className="text-4xl font-semibold">${SALE_PRICE}</p>
+                  <p className="text-lg text-zinc-400 dark:text-zinc-600 line-through">$9.99</p>
+                </div>
+              ) : (
+                <p className="text-4xl font-semibold mb-1">$9.99</p>
+              )}
               <p className="text-sm text-zinc-400 dark:text-zinc-500 mb-8">One-time payment · Lifetime license</p>
               <ul className="space-y-3 mb-8">
                 {PRO_FEATURES.map((f) => (

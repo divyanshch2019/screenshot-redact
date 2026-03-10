@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import Container from './Container'
 
@@ -5,7 +6,18 @@ export default function Footer() {
   return (
     <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
       <Container>
-        <div className="py-12 grid grid-cols-2 sm:grid-cols-3 gap-8">
+        <div className="py-12 grid grid-cols-2 sm:grid-cols-4 gap-8">
+          {/* Brand */}
+          <div className="col-span-2 sm:col-span-1">
+            <Link href="/" className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100 mb-3">
+              <Image src="/icons/icon-48.png" alt="PixelCloak" width={24} height={24} className="rounded-md" />
+              PixelCloak
+            </Link>
+            <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
+              Privacy-first screenshot redaction. All processing happens locally — nothing leaves your device.
+            </p>
+          </div>
+
           {/* Product */}
           <div>
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
@@ -28,13 +40,23 @@ export default function Footer() {
                   Pricing
                 </Link>
               </li>
+              <li>
+                <a
+                  href="https://chrome.google.com/webstore"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                >
+                  Install Extension
+                </a>
+              </li>
             </ul>
           </div>
 
-          {/* Company */}
+          {/* Legal */}
           <div>
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
-              Company
+              Legal
             </p>
             <ul className="space-y-3">
               <li>
@@ -50,7 +72,15 @@ export default function Footer() {
                   href="/terms"
                   className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
                 >
-                  Terms
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/refunds"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                >
+                  Refund Policy
                 </Link>
               </li>
             </ul>
@@ -61,17 +91,29 @@ export default function Footer() {
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
               Support
             </p>
-            <a
-              href="mailto:support@pixelcloak.app"
-              className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
-            >
-              support@pixelcloak.app
-            </a>
+            <ul className="space-y-3">
+              <li>
+                <Link
+                  href="/contact"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                >
+                  Contact
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="mailto:support@pixelcloak.app"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                >
+                  support@pixelcloak.app
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
         <div className="border-t border-zinc-200 dark:border-zinc-800 py-6">
-          <p className="text-sm text-zinc-400 dark:text-zinc-600">© 2026 PixelCloak</p>
+          <p className="text-sm text-zinc-400 dark:text-zinc-600">© 2026 PixelCloak. All rights reserved.</p>
         </div>
       </Container>
     </footer>

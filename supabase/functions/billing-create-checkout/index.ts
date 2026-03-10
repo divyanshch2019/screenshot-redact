@@ -1,22 +1,19 @@
 import Stripe from 'https://esm.sh/stripe@14'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': 'https://pixelcloak.app',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-}
-
-function json(data: unknown, status: number): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-  })
-}
+import { corsHeaders } from '../_shared/cors.ts'
 
 Deno.serve(async (req: Request) => {
+  const cors = corsHeaders(req)
+
+  function json(data: unknown, status: number): Response {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    })
+  }
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS })
+    return new Response('ok', { headers: cors })
   }
 
   if (req.method !== 'POST') {
@@ -59,6 +56,12 @@ Deno.serve(async (req: Request) => {
   const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:3000'
   const stripe = new Stripe(stripeKey, { apiVersion: '2024-06-20' })
 
+  // STRIPE_COUPON_ID: set this env var to a Stripe coupon ID to apply a
+  // discount (e.g. a Black Friday coupon) to every new checkout session.
+  // Create the coupon in Stripe dashboard → Products → Coupons, then paste
+  // the coupon ID here. Leave unset to charge full price.
+  const couponId = Deno.env.get('STRIPE_COUPON_ID')
+
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -78,6 +81,7 @@ Deno.serve(async (req: Request) => {
           quantity: 1,
         },
       ],
+      ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
       success_url: `${siteUrl}/account?payment=success`,
       cancel_url: `${siteUrl}/pricing?payment=cancel`,
     })

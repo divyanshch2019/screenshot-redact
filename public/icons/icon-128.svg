@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Emerald rounded square background -->
+  <rect width="128" height="128" rx="26" fill="#10B981"/>
+
+  <!-- White screenshot frame -->
+  <rect x="20" y="26" width="88" height="68" rx="5" fill="white"/>
+  <!-- Frame inner shadow / border hint -->
+  <rect x="20" y="26" width="88" height="68" rx="5" fill="none" stroke="#E5E7EB" stroke-width="1"/>
+
+  <!-- Simulated text lines above redaction -->
+  <rect x="30" y="36" width="68" height="5" rx="2.5" fill="#D1D5DB"/>
+  <rect x="30" y="45" width="50" height="5" rx="2.5" fill="#D1D5DB"/>
+
+  <!-- Redaction bar (black) -->
+  <rect x="22" y="54" width="84" height="16" rx="3" fill="#111827"/>
+
+  <!-- Simulated text lines below redaction -->
+  <rect x="30" y="75" width="68" height="5" rx="2.5" fill="#D1D5DB"/>
+  <rect x="30" y="84" width="44" height="5" rx="2.5" fill="#D1D5DB"/>
+
+  <!-- Shield badge bottom-right -->
+  <circle cx="102" cy="100" r="14" fill="white"/>
+  <path d="M102 89 C102 89 93 93 93 100.5 C93 106.5 96.5 110.5 102 112 C107.5 110.5 111 106.5 111 100.5 C111 93 102 89 102 89Z" fill="#10B981"/>
+  <!-- Check in shield -->
+  <path d="M97 101 L100.5 104.5 L107 98" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

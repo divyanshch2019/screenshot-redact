@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useEffect, useState } from 'react'
@@ -58,9 +59,7 @@ export default function Header() {
             href="/"
             className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100 shrink-0"
           >
-            <span className="w-6 h-6 bg-emerald-500 rounded-md flex items-center justify-center text-white text-xs font-bold select-none">
-              P
-            </span>
+            <Image src="/icons/icon-48.png" alt="PixelCloak" width={24} height={24} className="rounded-md" />
             PixelCloak
           </Link>
 
