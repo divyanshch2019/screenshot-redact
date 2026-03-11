@@ -1,6 +1,6 @@
 // Centralised API base URL.
-// Set NEXT_PUBLIC_API_BASE_URL to your Supabase project URL or custom API subdomain:
-//   dev:  https://your-project-ref.supabase.co
+// Set NEXT_PUBLIC_API_BASE_URL to the vanity API domain — never use raw supabase.co:
+//   dev:  https://api-dev.pixelcloak.app
 //   prod: https://api.pixelcloak.app
 //
 // All edge function calls go through:  ${API_BASE_URL}/functions/v1/<function-name>

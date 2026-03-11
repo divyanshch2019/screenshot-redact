@@ -38,17 +38,39 @@ Each project has its own:
 
 ## Frontend Environment Variables
 
-Set in `apps/web/.env.local` (dev) or Netlify/Cloudflare environment settings (prod).
+Set in `apps/web/.env.local` (dev) or Netlify environment settings (prod).
 
 ```
-# Base URL for all edge function calls
-NEXT_PUBLIC_API_BASE_URL=https://<project-ref>.supabase.co   # dev
-NEXT_PUBLIC_API_BASE_URL=https://api.pixelcloak.app          # prod
+# API base URL — always vanity domain, never raw supabase.co
+NEXT_PUBLIC_API_BASE_URL=https://api-dev.pixelcloak.app   # dev
+NEXT_PUBLIC_API_BASE_URL=https://api.pixelcloak.app       # prod
 
-# Supabase public credentials
+# Supabase Auth SDK — must be the raw supabase.co project URL (Auth requires it)
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<anon-key>
 ```
+
+---
+
+## Supabase Auth Redirect URLs
+
+After creating each Supabase project, configure the allowed redirect URLs in the dashboard:
+
+**Dev** (`pixelcloak-dev`): Supabase Dashboard → Authentication → URL Configuration
+```
+Site URL:             https://dev.pixelcloak.app
+Additional redirects: https://dev.pixelcloak.app/**
+                      http://localhost:3000/**
+                      https://pixelcloak-dev.netlify.app/**
+```
+
+**Prod** (`pixelcloak-prod`): Supabase Dashboard → Authentication → URL Configuration
+```
+Site URL:             https://pixelcloak.app
+Additional redirects: https://pixelcloak.app/**
+```
+
+Without these, OAuth callbacks and magic link emails will fail with "redirect URL not allowed".
 
 ---
 
