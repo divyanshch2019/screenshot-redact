@@ -55,7 +55,8 @@ export function Settings() {
   const [newPatternRegex, setNewPatternRegex] = useState('')
   const [patternError, setPatternError] = useState<string | null>(null)
   const [deviceId, setDeviceId] = useState<string | null>(null)
-  const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
+  const [captureShortcut, setCaptureShortcut] = useState<string>('Alt+Shift+S')
+  const [isRecordingShortcut, setIsRecordingShortcut] = useState(false)
   const [appVersion] = useState(() => chrome.runtime.getManifest().version)
   // License form — hidden by default for pro users; visible by default for free users
   const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false)
@@ -74,7 +75,7 @@ export function Settings() {
   // Load persisted settings on mount
   useEffect(() => {
     chrome.storage.local
-      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled', 'isPremium', 'licenseLast4', 'customDetectionPatterns', 'deviceId'])
+      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled', 'isPremium', 'licenseLast4', 'customDetectionPatterns', 'deviceId', 'captureShortcut'])
       .then((data) => {
         const t = data['theme'] as 'auto' | 'light' | 'dark' | undefined
         if (t === 'auto' || t === 'light' || t === 'dark') setTheme(t)
@@ -93,10 +94,7 @@ export function Settings() {
         const cp = data['customDetectionPatterns']
         if (Array.isArray(cp)) setCustomPatterns(cp as CustomPattern[])
         if (typeof data['deviceId'] === 'string') setDeviceId(data['deviceId'] as string)
-        chrome.commands.getAll((commands) => {
-          const cmd = commands.find((c) => c.name === 'pixelcloak-shortcut')
-          if (cmd?.shortcut) setCaptureShortcut(cmd.shortcut)
-        })
+        if (typeof data['captureShortcut'] === 'string') setCaptureShortcut(data['captureShortcut'] as string)
       })
   }, [])
 
@@ -114,6 +112,44 @@ export function Settings() {
     chrome.storage.onChanged.addListener(handleStorageChange)
     return () => chrome.storage.onChanged.removeListener(handleStorageChange)
   }, [])
+
+  // Key recorder — capture the next key combo when recording mode is active
+  useEffect(() => {
+    if (!isRecordingShortcut) return
+
+    function onKeyDown(e: KeyboardEvent) {
+      e.preventDefault()
+      e.stopPropagation()
+
+      // Escape cancels without saving
+      if (e.key === 'Escape') {
+        setIsRecordingShortcut(false)
+        return
+      }
+
+      // Ignore bare modifier presses
+      if (['Alt', 'Shift', 'Control', 'Meta'].includes(e.key)) return
+
+      const parts: string[] = []
+      if (e.ctrlKey) parts.push('Ctrl')
+      if (e.altKey) parts.push('Alt')
+      if (e.shiftKey) parts.push('Shift')
+      if (e.metaKey) parts.push('Meta')
+
+      // Require at least one modifier to avoid single-key conflicts
+      if (parts.length === 0) return
+
+      parts.push(e.key.length === 1 ? e.key.toUpperCase() : e.key)
+      const shortcut = parts.join('+')
+
+      setCaptureShortcut(shortcut)
+      chrome.storage.local.set({ captureShortcut: shortcut })
+      setIsRecordingShortcut(false)
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [isRecordingShortcut])
 
   function handleTheme(val: 'auto' | 'light' | 'dark') {
     setTheme(val)
@@ -503,17 +539,32 @@ export function Settings() {
                 <div className="flex items-center justify-between">
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Shortcut</dt>
                   <dd className="flex items-center gap-2">
-                    <kbd className="px-2 py-0.5 rounded text-sm font-mono bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-300">
-                      {captureShortcut ?? 'Alt+Shift+S'}
-                    </kbd>
-                    {isPremium && (
-                      <button
-                        type="button"
-                        onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
-                        className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
-                      >
-                        Change
-                      </button>
+                    {isRecordingShortcut ? (
+                      <>
+                        <kbd className="px-2 py-0.5 rounded text-sm font-mono bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 animate-pulse">
+                          Press keys…
+                        </kbd>
+                        <button
+                          type="button"
+                          onClick={() => setIsRecordingShortcut(false)}
+                          className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <kbd className="px-2 py-0.5 rounded text-sm font-mono bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-300">
+                          {captureShortcut}
+                        </kbd>
+                        <button
+                          type="button"
+                          onClick={() => setIsRecordingShortcut(true)}
+                          className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                        >
+                          Change
+                        </button>
+                      </>
                     )}
                   </dd>
                 </div>

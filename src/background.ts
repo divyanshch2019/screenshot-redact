@@ -116,7 +116,3 @@ function captureCurrentTab() {
 chrome.runtime.onMessage.addListener((message, _sender) => {
   if (message.type === 'CAPTURE_VISIBLE_TAB') captureCurrentTab()
 })
-
-chrome.commands.onCommand.addListener((command) => {
-  if (command === 'pixelcloak-shortcut') captureCurrentTab()
-})
