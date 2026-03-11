@@ -23,11 +23,12 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content/shortcut.js"],
-      "run_at": "document_idle"
+  "commands": {
+    "pixelcloak-shortcut": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Capture and redact the current tab"
     }
-  ]
+  }
 }

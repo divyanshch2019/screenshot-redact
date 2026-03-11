@@ -12,7 +12,6 @@ export default defineConfig({
         editor: resolve(__dirname, 'src/editor/index.html'),
         settings: resolve(__dirname, 'src/settings/index.html'),
         background: resolve(__dirname, 'src/background.ts'),
-        'content/shortcut': resolve(__dirname, 'src/content/shortcut.ts'),
       },
       output: {
         entryFileNames: '[name].js',
