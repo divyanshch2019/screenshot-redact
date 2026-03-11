@@ -36,6 +36,13 @@ type DragState =
   | { kind: 'crop-moving'; offsetX: number; offsetY: number }
   | { kind: 'crop-resizing'; handle: CropHandle; originRect: CropRect }
 
+function formatShortcut(shortcut: string): string {
+  return shortcut
+    .split('+')
+    .map((p) => p.replace(/^Key([A-Z])$/, '$1').replace(/^Digit(\d)$/, '$1'))
+    .join('+')
+}
+
 function getCanvasCoords(
   e: React.MouseEvent<HTMLCanvasElement>,
   canvas: HTMLCanvasElement,
@@ -399,7 +406,7 @@ export function Editor({ imageData }: Props) {
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false)
   const [sidebarRegex, setSidebarRegex] = useState('')
   const [sidebarRegexError, setSidebarRegexError] = useState<string | null>(null)
-  const [captureShortcut, setCaptureShortcut] = useState<string>('Alt+Shift+S')
+  const [captureShortcut, setCaptureShortcut] = useState<string>('Alt+Shift+KeyS')
   const [captureToast, setCaptureToast] = useState(false)
   const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false)
   const [isActivateFormOpen, setIsActivateFormOpen] = useState(false)
@@ -1379,7 +1386,7 @@ export function Editor({ imageData }: Props) {
                       {'Plan: '}<span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>{' (Unlimited downloads)'}
                     </p>
                     <p className="text-xs text-gray-400 dark:text-slate-500 mt-1.5">
-                      Capture shortcut: {captureShortcut}
+                      Capture shortcut: {formatShortcut(captureShortcut)}
                     </p>
                   </>
                 ) : (
@@ -1409,7 +1416,7 @@ export function Editor({ imageData }: Props) {
                       </button>
                     </p>
                     <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">
-                      Capture shortcut: {captureShortcut}
+                      Capture shortcut: {formatShortcut(captureShortcut)}
                     </p>
                   </div>
                 )}
@@ -1613,7 +1620,7 @@ export function Editor({ imageData }: Props) {
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">Capture Shortcut</h3>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-mono text-gray-900 dark:text-slate-100">
-                    {captureShortcut}
+                    {formatShortcut(captureShortcut)}
                   </span>
                   <button
                     type="button"

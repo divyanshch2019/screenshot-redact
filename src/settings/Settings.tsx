@@ -11,6 +11,14 @@ const ACTIVATION_ERROR_MESSAGES: Record<string, string> = {
   LICENSE_EXPIRED: 'This license has expired',
 }
 
+// Convert stored e.code format (e.g. Alt+Shift+KeyV) to human-readable display (Alt+Shift+V)
+function formatShortcut(shortcut: string): string {
+  return shortcut
+    .split('+')
+    .map((p) => p.replace(/^Key([A-Z])$/, '$1').replace(/^Digit(\d)$/, '$1'))
+    .join('+')
+}
+
 function LockIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3">
@@ -55,7 +63,7 @@ export function Settings() {
   const [newPatternRegex, setNewPatternRegex] = useState('')
   const [patternError, setPatternError] = useState<string | null>(null)
   const [deviceId, setDeviceId] = useState<string | null>(null)
-  const [captureShortcut, setCaptureShortcut] = useState<string>('Alt+Shift+S')
+  const [captureShortcut, setCaptureShortcut] = useState<string>('Alt+Shift+KeyS')
   const [isRecordingShortcut, setIsRecordingShortcut] = useState(false)
   const [appVersion] = useState(() => chrome.runtime.getManifest().version)
   // License form — hidden by default for pro users; visible by default for free users
@@ -139,7 +147,9 @@ export function Settings() {
       // Require at least one modifier to avoid single-key conflicts
       if (parts.length === 0) return
 
-      parts.push(e.key.length === 1 ? e.key.toUpperCase() : e.key)
+      // Use e.code (physical key) so Alt-modified characters on macOS
+      // (e.g. Alt+V → ◊ in e.key) don't corrupt the stored shortcut
+      parts.push(e.code)
       const shortcut = parts.join('+')
 
       setCaptureShortcut(shortcut)
@@ -555,7 +565,7 @@ export function Settings() {
                     ) : (
                       <>
                         <kbd className="px-2 py-0.5 rounded text-sm font-mono bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-300">
-                          {captureShortcut}
+                          {formatShortcut(captureShortcut)}
                         </kbd>
                         <button
                           type="button"

@@ -1,12 +1,12 @@
 // Content script — listens for the user-configured capture shortcut and
 // sends a message to the background service worker to trigger a capture.
-// This allows the shortcut to be changed in-app (Settings) rather than
-// requiring chrome://extensions/shortcuts.
+// Uses e.code (physical key) for matching so Alt-modified keys on macOS
+// (e.g. Alt+V produces ◊ in e.key) work correctly.
 
-const DEFAULT_SHORTCUT = 'Alt+Shift+S'
+const DEFAULT_SHORTCUT = 'Alt+Shift+KeyS'
 
 interface ParsedShortcut {
-  key: string
+  code: string
   alt: boolean
   shift: boolean
   ctrl: boolean
@@ -14,21 +14,22 @@ interface ParsedShortcut {
 }
 
 function parseShortcut(shortcut: string): ParsedShortcut {
-  const parts = shortcut.split('+').map((p) => p.trim().toLowerCase())
-  const key = parts[parts.length - 1] ?? ''
+  const parts = shortcut.split('+').map((p) => p.trim())
+  const lower = parts.map((p) => p.toLowerCase())
+  const code = parts[parts.length - 1] ?? ''
   return {
-    key,
-    alt: parts.includes('alt'),
-    shift: parts.includes('shift'),
-    ctrl: parts.includes('ctrl') || parts.includes('control'),
-    meta: parts.includes('meta') || parts.includes('command'),
+    code,
+    alt: lower.includes('alt'),
+    shift: lower.includes('shift'),
+    ctrl: lower.includes('ctrl') || lower.includes('control'),
+    meta: lower.includes('meta') || lower.includes('command'),
   }
 }
 
 function matchesShortcut(e: KeyboardEvent, shortcut: string): boolean {
   const parsed = parseShortcut(shortcut)
   return (
-    e.key.toLowerCase() === parsed.key &&
+    e.code === parsed.code &&
     e.altKey === parsed.alt &&
     e.shiftKey === parsed.shift &&
     e.ctrlKey === parsed.ctrl &&
