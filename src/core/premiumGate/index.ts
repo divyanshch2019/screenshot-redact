@@ -1,7 +1,8 @@
 // Premium Gate — license activation and validation
-// API URL: set VITE_API_BASE_URL to the vanity domain in .env (never raw supabase.co)
-//   dev:  https://api-dev.pixelcloak.app  (in .env.local)
-//   prod: https://api.pixelcloak.app      (in .env)
+// API URL: set VITE_API_BASE_URL to the Supabase project URL in .env.
+// Custom domains deferred until launch.
+//   dev:  https://piogbhhcpvqfybtbvdoi.supabase.co
+//   prod: https://uslwvsggmnmnpycrcjjx.supabase.co
 const API_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
 const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 const VERIFY_INTERVAL_MS = 24 * 60 * 60 * 1000 // 24 hours
