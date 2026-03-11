@@ -84,10 +84,20 @@ export default function App({ Component, pageProps }: AppProps) {
     }
   }
 
+  const isDevEnv = process.env.NEXT_PUBLIC_APP_ENV === 'dev'
+
   return (
     <>
-      <SaleBanner />
-      <Component {...pageProps} />
+      {isDevEnv && (
+        <div className="fixed top-0 inset-x-0 z-50 flex items-center justify-center gap-2 h-7 bg-amber-400 text-amber-900 text-xs font-semibold tracking-wide select-none pointer-events-none">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-700 animate-pulse" />
+          DEV — pixelcloak-dev
+        </div>
+      )}
+      <div className={isDevEnv ? 'pt-7' : ''}>
+        <SaleBanner />
+        <Component {...pageProps} />
+      </div>
 
       {showNameModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">

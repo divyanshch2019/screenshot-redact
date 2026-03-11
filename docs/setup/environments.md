@@ -8,13 +8,14 @@ PixelCloak uses two separate environments to ensure test traffic never pollutes 
 
 | Aspect            | Dev                                      | Prod                                  |
 |-------------------|------------------------------------------|---------------------------------------|
-| Supabase project  | Separate project (e.g. `pixelcloak-dev`) | `pixelcloak-prod`                     |
-| Website URL       | `http://localhost:3000` or Netlify preview | `https://pixelcloak.app`            |
-| API base URL      | `https://<dev-ref>.supabase.co`          | `https://api.pixelcloak.app`          |
+| Supabase project  | `pixelcloak-dev` (`piogbhhcpvqfybtbvdoi`) | `pixelcloak-prod` (`uslwvsggmnmnpycrcjjx`) |
+| Netlify site      | `pixelcloak-dev.netlify.app`             | `pixelcloak.app`                      |
+| Website URL       | `http://localhost:3000` or `https://pixelcloak-dev.netlify.app` | `https://pixelcloak.app` |
+| API base URL      | `https://piogbhhcpvqfybtbvdoi.supabase.co` | `https://uslwvsggmnmnpycrcjjx.supabase.co` |
 | Stripe keys       | `sk_test_...` / `pk_test_...`            | `sk_live_...` / `pk_live_...`         |
-| Stripe webhooks   | Stripe CLI listener or test endpoint     | `https://api.pixelcloak.app/functions/v1/webhooks-payment` |
-| Resend            | Resend test mode or same API key         | Production API key, verified domain   |
-| LICENSE_ENCRYPTION_KEY | Separate dev key                    | Production key — never rotate lightly |
+| Stripe webhooks   | Stripe sandbox endpoint (see below)      | `https://uslwvsggmnmnpycrcjjx.supabase.co/functions/v1/webhooks-payment` |
+| Resend            | Same API key, same sender                | Same API key, same sender             |
+| LICENSE_ENCRYPTION_KEY | Separate dev key (generated)        | Production key — never rotate lightly |
 
 ---
 
@@ -67,10 +68,11 @@ STRIPE_WEBHOOK_SECRET=whsec_...
 LICENSE_ENCRYPTION_KEY=              # openssl rand -base64 32
 
 RESEND_API_KEY=re_...
-EMAIL_FROM=noreply@pixelcloak.app
+EMAIL_FROM=noreply-dev@pixelcloak.app   # dev
+EMAIL_FROM=noreply@pixelcloak.app       # prod
 
-SITE_URL=http://localhost:3000       # dev
-SITE_URL=https://pixelcloak.app     # prod
+SITE_URL=https://pixelcloak-dev.netlify.app   # dev
+SITE_URL=https://pixelcloak.app               # prod
 ```
 
 ---
@@ -113,21 +115,32 @@ Each site has its own environment variables configured in Netlify's UI.
 
 **Dev:**
 
-- Use Stripe test mode (`sk_test_...`, `pk_test_...`)
-- Use the Stripe CLI to forward webhooks locally:
+- Use Stripe test/sandbox mode (`sk_test_...`, `pk_test_...`)
+- Register a dev webhook endpoint in Stripe Dashboard → Sandbox → Webhooks:
   ```
-  stripe listen --forward-to localhost:54321/functions/v1/webhooks-payment
+  https://piogbhhcpvqfybtbvdoi.supabase.co/functions/v1/webhooks-payment
   ```
-- The CLI provides a local `STRIPE_WEBHOOK_SECRET` to use in `supabase/.env`
+  Copy the signing secret (`whsec_...`) and set it:
+  ```
+  supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_... --project-ref piogbhhcpvqfybtbvdoi
+  ```
+- Alternatively, forward webhooks locally with the Stripe CLI:
+  ```
+  stripe listen --forward-to http://localhost:54321/functions/v1/webhooks-payment
+  ```
+  The CLI prints a temporary `whsec_` secret — set it as above.
 
 **Prod:**
 
 - Switch to Stripe live keys (`sk_live_...`, `pk_live_...`)
-- Register the webhook endpoint in Stripe Dashboard:
+- Register the webhook endpoint in Stripe Dashboard → Webhooks:
   ```
-  https://api.pixelcloak.app/functions/v1/webhooks-payment
+  https://uslwvsggmnmnpycrcjjx.supabase.co/functions/v1/webhooks-payment
   ```
-- Copy the signing secret to the `STRIPE_WEBHOOK_SECRET` prod secret
+- Copy the signing secret to the `STRIPE_WEBHOOK_SECRET` prod secret:
+  ```
+  supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_... --project-ref uslwvsggmnmnpycrcjjx
+  ```
 
 ---
 
@@ -149,8 +162,31 @@ Merge to main
 Netlify prod deploy (prod environment)
         │
         ▼
-Supabase edge functions deployed:
-  supabase functions deploy --project-ref <prod-ref>
+Supabase edge functions deployed (see commands below)
+```
+
+### Edge Function Deployment Commands
+
+Always deploy with `--no-verify-jwt`. This disables Supabase's built-in JWT gate so the
+functions receive every request and apply their own auth logic internally.
+(Without this flag, Supabase rejects calls that don't carry a valid user JWT — which
+breaks webhook endpoints, license-verify, and any unauthenticated flows.)
+
+**Dev:**
+```bash
+supabase functions deploy --no-verify-jwt --project-ref piogbhhcpvqfybtbvdoi
+```
+
+**Prod:**
+```bash
+supabase functions deploy --no-verify-jwt --project-ref uslwvsggmnmnpycrcjjx
+```
+
+**Both at once:**
+```bash
+supabase functions deploy --no-verify-jwt --project-ref piogbhhcpvqfybtbvdoi &
+supabase functions deploy --no-verify-jwt --project-ref uslwvsggmnmnpycrcjjx &
+wait
 ```
 
 ---
