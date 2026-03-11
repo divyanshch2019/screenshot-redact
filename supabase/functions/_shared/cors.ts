@@ -1,5 +1,7 @@
 const ALLOWED_ORIGINS = [
   'https://pixelcloak.app',
+  'https://dev.pixelcloak.app',
+  'https://pixelcloak-dev.netlify.app',
   'http://localhost:3000',
   'http://localhost:3001',
 ]
