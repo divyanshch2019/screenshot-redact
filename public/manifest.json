@@ -24,7 +24,7 @@
     "type": "module"
   },
   "commands": {
-    "capture-redactly": {
+    "pixelcloak-shortcut": {
       "suggested_key": {
         "default": "Alt+Shift+S"
       },

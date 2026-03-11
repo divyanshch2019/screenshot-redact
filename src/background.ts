@@ -118,5 +118,5 @@ chrome.runtime.onMessage.addListener((message, _sender) => {
 })
 
 chrome.commands.onCommand.addListener((command) => {
-  if (command === 'capture-redactly') captureCurrentTab()
+  if (command === 'pixelcloak-shortcut') captureCurrentTab()
 })
