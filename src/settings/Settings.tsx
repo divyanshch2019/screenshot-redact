@@ -55,6 +55,7 @@ export function Settings() {
   const [newPatternRegex, setNewPatternRegex] = useState('')
   const [patternError, setPatternError] = useState<string | null>(null)
   const [deviceId, setDeviceId] = useState<string | null>(null)
+  const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
   const [appVersion] = useState(() => chrome.runtime.getManifest().version)
   // License form — hidden by default for pro users; visible by default for free users
   const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false)
@@ -92,6 +93,10 @@ export function Settings() {
         const cp = data['customDetectionPatterns']
         if (Array.isArray(cp)) setCustomPatterns(cp as CustomPattern[])
         if (typeof data['deviceId'] === 'string') setDeviceId(data['deviceId'] as string)
+        chrome.commands.getAll((commands) => {
+          const cmd = commands.find((c) => c.name === '_execute_action')
+          if (cmd?.shortcut) setCaptureShortcut(cmd.shortcut)
+        })
       })
   }, [])
 
@@ -499,7 +504,7 @@ export function Settings() {
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Shortcut</dt>
                   <dd className="flex items-center gap-2">
                     <kbd className="px-2 py-0.5 rounded text-sm font-mono bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-300">
-                      Alt+Shift+S
+                      {captureShortcut ?? 'Alt+Shift+S'}
                     </kbd>
                     {isPremium && (
                       <button

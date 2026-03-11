@@ -502,7 +502,7 @@ export function Editor({ imageData }: Props) {
   // Load persisted settings on mount
   useEffect(() => {
     chrome.storage.local
-      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled', 'isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit', 'customDetectionPatterns', 'hasSeenWelcome', 'captureShortcut'])
+      .get(['theme', 'redactionStyle', 'blurOpacity', 'detectionEnabled', 'isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit', 'customDetectionPatterns', 'hasSeenWelcome'])
       .then((data) => {
         const { setTheme, setRedactionStyle, setBlurOpacity } = useUIState.getState()
         const t = data['theme'] as 'auto' | 'light' | 'dark' | undefined
@@ -529,8 +529,12 @@ export function Editor({ imageData }: Props) {
           setIsWelcomeOpen(true)
           chrome.storage.local.set({ hasSeenWelcome: true })
         }
-        const cs = data['captureShortcut']
-        if (typeof cs === 'string') setCaptureShortcut(cs)
+        // Read the live shortcut from Chrome commands API — this reflects
+        // whatever the user has set in chrome://extensions/shortcuts
+        chrome.commands.getAll((commands) => {
+          const cmd = commands.find((c) => c.name === '_execute_action')
+          if (cmd?.shortcut) setCaptureShortcut(cmd.shortcut)
+        })
 
         // If cached as premium, verify with server immediately — no throttle
         if (data['isPremium'] === true) {
