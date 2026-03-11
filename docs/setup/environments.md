@@ -69,8 +69,8 @@ LICENSE_ENCRYPTION_KEY=              # openssl rand -base64 32
 RESEND_API_KEY=re_...
 EMAIL_FROM=noreply@pixelcloak.app
 
-SITE_URL=http://localhost:3000       # dev
-SITE_URL=https://pixelcloak.app     # prod
+SITE_URL=https://dev.pixelcloak.app   # dev
+SITE_URL=https://pixelcloak.app      # prod
 ```
 
 ---
@@ -138,7 +138,7 @@ Three branch tiers — no exceptions:
 | Branch | Purpose | Deploys to |
 |---|---|---|
 | `feature/*` | Individual features or fixes | Local only |
-| `dev-release` | Integration + QA staging | Netlify dev (`pixelcloak-dev.netlify.app`) |
+| `dev-release` | Integration + QA staging | Netlify dev (`dev.pixelcloak.app`) |
 | `main` | Production-ready, stable | Netlify prod (`pixelcloak.app`) |
 
 **Rules:**
