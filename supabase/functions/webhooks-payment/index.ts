@@ -1,6 +1,7 @@
 import Stripe from 'https://esm.sh/stripe@14'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { encryptLicense } from '../_shared/crypto.ts'
+import { envTag } from '../_shared/env.ts'
 
 // Generate a cryptographically random license key in the format RDX-XXXX-XXXX-XXXX.
 // Each segment is 4 uppercase alphanumeric characters drawn from a 36-char alphabet.
@@ -155,7 +156,7 @@ async function sendPurchaseEmail(
     body: JSON.stringify({
       from: fromEmail,
       to,
-      subject: 'Your PixelCloak Pro license',
+      subject: `${envTag}Your PixelCloak Pro license`,
       html,
     }),
   })

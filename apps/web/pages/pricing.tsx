@@ -6,6 +6,7 @@ import Card from '../components/Card'
 import Container from '../components/Container'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
+import { API_BASE_URL } from '../lib/api'
 import { getAccessToken } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
@@ -50,7 +51,7 @@ export default function Pricing() {
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL ?? ''}/functions/v1/billing-create-checkout`,
+        `${API_BASE_URL}/functions/v1/billing-create-checkout`,
         {
           method: 'POST',
           headers: {
