@@ -11,6 +11,21 @@ const ACTIVATION_ERROR_MESSAGES: Record<string, string> = {
   LICENSE_EXPIRED: 'This license has expired',
 }
 
+function ShortcutKeys({ shortcut }: { shortcut: string }) {
+  const parts = shortcut
+    .replace(/⌃/g, 'Ctrl+').replace(/⌥/g, 'Alt+').replace(/⇧/g, 'Shift+').replace(/⌘/g, 'Cmd+')
+    .split('+').map((p) => p.trim()).filter(Boolean)
+  return (
+    <span className="inline-flex items-center gap-1">
+      {parts.map((key, i) => (
+        <kbd key={i} className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-sans font-medium bg-gray-100 dark:bg-slate-700 border border-gray-300 dark:border-slate-500 text-gray-700 dark:text-slate-200 shadow-[0_1px_0_0] shadow-gray-300 dark:shadow-slate-600">
+          {key}
+        </kbd>
+      ))}
+    </span>
+  )
+}
+
 function LockIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3">
@@ -503,9 +518,7 @@ export function Settings() {
                 <div className="flex items-center justify-between">
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Shortcut</dt>
                   <dd className="flex items-center gap-2">
-                    <kbd className="px-2 py-0.5 rounded text-sm font-mono bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-300">
-                      {captureShortcut ?? 'Alt+Shift+S'}
-                    </kbd>
+                    <ShortcutKeys shortcut={captureShortcut ?? 'Alt+Shift+S'} />
                     <button
                       type="button"
                       onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}

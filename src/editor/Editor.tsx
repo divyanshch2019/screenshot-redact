@@ -36,6 +36,23 @@ type DragState =
   | { kind: 'crop-moving'; offsetX: number; offsetY: number }
   | { kind: 'crop-resizing'; handle: CropHandle; originRect: CropRect }
 
+// Normalise macOS symbol format (⌥⇧C) and Windows text format (Alt+Shift+C)
+// into individual labelled key badges.
+function ShortcutKeys({ shortcut }: { shortcut: string }) {
+  const parts = shortcut
+    .replace(/⌃/g, 'Ctrl+').replace(/⌥/g, 'Alt+').replace(/⇧/g, 'Shift+').replace(/⌘/g, 'Cmd+')
+    .split('+').map((p) => p.trim()).filter(Boolean)
+  return (
+    <span className="inline-flex items-center gap-1">
+      {parts.map((key, i) => (
+        <kbd key={i} className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-sans font-medium bg-gray-100 dark:bg-slate-700 border border-gray-300 dark:border-slate-500 text-gray-700 dark:text-slate-200 shadow-[0_1px_0_0] shadow-gray-300 dark:shadow-slate-600">
+          {key}
+        </kbd>
+      ))}
+    </span>
+  )
+}
+
 function getCanvasCoords(
   e: React.MouseEvent<HTMLCanvasElement>,
   canvas: HTMLCanvasElement,
@@ -1381,8 +1398,8 @@ export function Editor({ imageData }: Props) {
                     <p className="text-sm font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap">
                       {'Plan: '}<span className="font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>{' (Unlimited downloads)'}
                     </p>
-                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-1.5">
-                      Capture shortcut: {captureShortcut ?? 'Alt+Shift+S'}
+                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-1.5 flex items-center gap-1.5">
+                      Capture shortcut: <ShortcutKeys shortcut={captureShortcut ?? 'Alt+Shift+S'} />
                     </p>
                   </>
                 ) : (
@@ -1411,8 +1428,8 @@ export function Editor({ imageData }: Props) {
                         Activate in Settings
                       </button>
                     </p>
-                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">
-                      Capture shortcut: {captureShortcut ?? 'Alt+Shift+S'}
+                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-2 flex items-center gap-1.5">
+                      Capture shortcut: <ShortcutKeys shortcut={captureShortcut ?? 'Alt+Shift+S'} />
                     </p>
                   </div>
                 )}
@@ -1615,9 +1632,7 @@ export function Editor({ imageData }: Props) {
               <div>
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">Capture Shortcut</h3>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-mono text-gray-900 dark:text-slate-100">
-                    {captureShortcut ?? 'Alt+Shift+S'}
-                  </span>
+                  <ShortcutKeys shortcut={captureShortcut ?? 'Alt+Shift+S'} />
                   <button
                     type="button"
                     className="text-xs text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 transition-colors"
