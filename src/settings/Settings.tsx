@@ -94,7 +94,7 @@ export function Settings() {
         if (Array.isArray(cp)) setCustomPatterns(cp as CustomPattern[])
         if (typeof data['deviceId'] === 'string') setDeviceId(data['deviceId'] as string)
         chrome.commands.getAll((commands) => {
-          const cmd = commands.find((c) => c.name === '_execute_action')
+          const cmd = commands.find((c) => c.name === 'capture-redactly')
           if (cmd?.shortcut) setCaptureShortcut(cmd.shortcut)
         })
       })

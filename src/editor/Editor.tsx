@@ -532,7 +532,7 @@ export function Editor({ imageData }: Props) {
         // Read the live shortcut from Chrome commands API — this reflects
         // whatever the user has set in chrome://extensions/shortcuts
         chrome.commands.getAll((commands) => {
-          const cmd = commands.find((c) => c.name === '_execute_action')
+          const cmd = commands.find((c) => c.name === 'capture-redactly')
           if (cmd?.shortcut) setCaptureShortcut(cmd.shortcut)
         })
 
