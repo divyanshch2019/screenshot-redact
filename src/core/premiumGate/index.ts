@@ -27,7 +27,9 @@ type StorageData = {
 export async function ensureDeviceId(): Promise<string> {
   const data = (await chrome.storage.local.get('deviceId')) as StorageData
   if (data.deviceId) return data.deviceId
-  const id = crypto.randomUUID()
+  // 8 hex chars (4 random bytes) — short enough to display, unique enough per device
+  const bytes = crypto.getRandomValues(new Uint8Array(4))
+  const id = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('')
   await chrome.storage.local.set({ deviceId: id })
   return id
 }

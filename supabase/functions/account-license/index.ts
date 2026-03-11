@@ -83,14 +83,14 @@ Deno.serve(async (req: Request) => {
     // Fetch active devices for this license
     const { data: devices } = await admin
       .from('license_devices')
-      .select('id, device_name, device_id_hash, last_seen')
+      .select('id, device_name, device_id_last4, last_seen')
       .eq('license_id', license.id)
       .eq('status', 'active')
       .order('last_seen', { ascending: false })
 
-    const deviceList = (devices ?? []).map((d: { device_name: string | null; device_id_hash: string | null; last_seen: string }) => ({
+    const deviceList = (devices ?? []).map((d: { device_name: string | null; device_id_last4: string | null; last_seen: string }) => ({
       name: d.device_name,
-      deviceLast4: d.device_id_hash ? d.device_id_hash.slice(-4) : null,
+      deviceLast4: d.device_id_last4 ?? null,
       lastSeen: d.last_seen,
     }))
 

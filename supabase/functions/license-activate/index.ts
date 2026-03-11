@@ -98,6 +98,7 @@ Deno.serve(async (req: Request) => {
           activation_token_hash: tokenHash,
           activation_token_issued_at: now,
           last_seen: now,
+          device_id_last4: deviceId.trim().slice(-4),
           ...(typeof deviceName === 'string' ? { device_name: deviceName } : {}),
         })
         .eq('id', existingDevice.id)
@@ -140,6 +141,7 @@ Deno.serve(async (req: Request) => {
     await supabase.from('license_devices').insert({
       license_id: license.id,
       device_id_hash: deviceIdHash,
+      device_id_last4: deviceId.trim().slice(-4),
       device_name: typeof deviceName === 'string' ? deviceName : null,
       activation_token_hash: tokenHash,
       activation_token_issued_at: now,
