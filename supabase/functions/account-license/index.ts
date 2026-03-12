@@ -88,7 +88,8 @@ Deno.serve(async (req: Request) => {
       .eq('status', 'active')
       .order('last_seen', { ascending: false })
 
-    const deviceList = (devices ?? []).map((d: { device_name: string | null; device_id_last4: string | null; last_seen: string }) => ({
+    const deviceList = (devices ?? []).map((d: { id: string; device_name: string | null; device_id_last4: string | null; last_seen: string }) => ({
+      id: d.id,
       name: d.device_name,
       deviceLast4: d.device_id_last4 ?? null,
       lastSeen: d.last_seen,

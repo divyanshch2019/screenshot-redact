@@ -6,7 +6,7 @@ import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
 import { getAccessToken } from '../../lib/auth'
-import { apiFetch } from '../../lib/api'
+import { apiFetch, apiPost } from '../../lib/api'
 
 interface License {
   plan: string
@@ -16,7 +16,7 @@ interface License {
   maxDevices: number
   purchasedAt: string | null
   activeDevices: number
-  devices: Array<{ name: string | null; deviceLast4: string | null; lastSeen: string }>
+  devices: Array<{ id: string; name: string | null; deviceLast4: string | null; lastSeen: string }>
 }
 
 function formatDate(iso: string) {
@@ -39,6 +39,7 @@ export default function LicensePage() {
   const [license, setLicense] = useState<License | null>(null)
   const [copied, setCopied] = useState(false)
   const [keyVisible, setKeyVisible] = useState(false)
+  const [removingDeviceId, setRemovingDeviceId] = useState<string | null>(null)
 
   const load = () => {
     getAccessToken().then((token) => {
@@ -61,6 +62,17 @@ export default function LicensePage() {
   }
 
   useEffect(() => { load() }, [])
+
+  const handleRemoveDevice = (deviceId: string) => {
+    getAccessToken().then((token) => {
+      if (!token) return
+      setRemovingDeviceId(deviceId)
+      apiPost('/functions/v1/device-remove', token, { deviceId })
+        .then(() => { load() })
+        .catch(() => { alert('Failed to remove device. Please try again.') })
+        .finally(() => { setRemovingDeviceId(null) })
+    })
+  }
 
   const handleCopy = () => {
     const key = license?.licenseKey
@@ -266,8 +278,8 @@ export default function LicensePage() {
                       </span>
                     </div>
                     <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                      {license.devices.map((device, i) => (
-                        <div key={i} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                      {license.devices.map((device) => (
+                        <div key={device.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                             <div className="min-w-0">
@@ -280,13 +292,17 @@ export default function LicensePage() {
                                 )}
                               </p>
                               <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
-                                Active · {formatRelativeDate(device.lastSeen)}
+                                Last seen · {formatRelativeDate(device.lastSeen)}
                               </p>
                             </div>
                           </div>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                            Active
-                          </span>
+                          <button
+                            onClick={() => handleRemoveDevice(device.id)}
+                            disabled={removingDeviceId === device.id}
+                            className="shrink-0 text-xs text-zinc-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                          >
+                            {removingDeviceId === device.id ? 'Removing…' : 'Remove'}
+                          </button>
                         </div>
                       ))}
                     </div>

@@ -118,23 +118,9 @@ Deno.serve(async (req: Request) => {
       .eq('license_id', license.id)
       .eq('status', 'active')
 
-    // Step 6: If at limit, revoke the oldest device (automatic rotation)
+    // Step 6: Reject if at device limit — owner must remove a device via their account
     if ((activeCount ?? 0) >= license.max_devices) {
-      const { data: oldest } = await supabase
-        .from('license_devices')
-        .select('id')
-        .eq('license_id', license.id)
-        .eq('status', 'active')
-        .order('activation_token_issued_at', { ascending: true })
-        .limit(1)
-        .single()
-
-      if (oldest) {
-        await supabase
-          .from('license_devices')
-          .update({ status: 'revoked' })
-          .eq('id', oldest.id)
-      }
+      return json({ error: 'DEVICE_LIMIT_REACHED' }, 200)
     }
 
     // Step 7: Insert new device record

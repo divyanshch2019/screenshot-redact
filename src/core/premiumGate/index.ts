@@ -38,7 +38,10 @@ export async function activateLicense(
   licenseKey: string,
 ): Promise<{ ok: true; licenseLast4: string } | { ok: false; error: string }> {
   const deviceId = await ensureDeviceId()
-  const deviceName = `Chrome (${navigator.platform || 'Desktop'})`
+  const ua = navigator.userAgent
+  const browser = ua.includes('Edg/') ? 'Edge' : ua.includes('OPR/') || ua.includes('Opera') ? 'Opera' : ua.includes('Firefox') ? 'Firefox' : 'Chrome'
+  const platform = navigator.platform || 'Desktop'
+  const deviceName = `${browser} (${platform})`
 
   let res: Response
   try {
