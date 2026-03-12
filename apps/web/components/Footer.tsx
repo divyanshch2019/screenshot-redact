@@ -13,7 +13,7 @@ export default function Footer() {
               <Image src="/icons/icon-48.png" alt="PixelCloak" width={24} height={24} className="rounded-md" />
               PixelCloak
             </Link>
-            <p className="text-xs text-zinc-400 dark:text-zinc-600 leading-relaxed">
+            <p className="text-xs text-zinc-500 dark:text-zinc-500 leading-relaxed">
               Privacy-first screenshot redaction. All processing happens locally — nothing leaves your device.
             </p>
           </div>
@@ -27,7 +27,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/#features"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   Features
                 </Link>
@@ -35,7 +35,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/pricing"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   Pricing
                 </Link>
@@ -45,7 +45,7 @@ export default function Footer() {
                   href="https://chrome.google.com/webstore"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   Install Extension
                 </a>
@@ -62,7 +62,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/privacy"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   Privacy Policy
                 </Link>
@@ -70,7 +70,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/terms"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   Terms of Service
                 </Link>
@@ -78,7 +78,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/refunds"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   Refund Policy
                 </Link>
@@ -95,7 +95,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/contact"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   Contact
                 </Link>
@@ -103,7 +103,7 @@ export default function Footer() {
               <li>
                 <a
                   href="mailto:support@pixelcloak.app"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
                   support@pixelcloak.app
                 </a>
@@ -113,7 +113,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-zinc-200 dark:border-zinc-800 py-6">
-          <p className="text-sm text-zinc-400 dark:text-zinc-600">© 2026 PixelCloak. All rights reserved.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-500">© 2026 PixelCloak. All rights reserved.</p>
         </div>
       </Container>
     </footer>

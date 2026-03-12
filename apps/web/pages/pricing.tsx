@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useRouter } from 'next/router'
 import Button from '../components/Button'
@@ -6,7 +6,8 @@ import Card from '../components/Card'
 import Container from '../components/Container'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
-import { API_BASE_URL } from '../lib/api'
+import SEO from '../components/SEO'
+import { API_BASE_URL, apiFetch } from '../lib/api'
 import { getAccessToken } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
@@ -36,6 +37,16 @@ export default function Pricing() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hasPro, setHasPro] = useState(false)
+
+  useEffect(() => {
+    getAccessToken().then((token) => {
+      if (!token) return
+      apiFetch('/functions/v1/account-license', token)
+        .then(() => setHasPro(true))
+        .catch(() => { /* 404 = no license, that's fine */ })
+    })
+  }, [])
 
   const handleUpgrade = async () => {
     // Use the live Supabase session rather than a cached localStorage value.
@@ -86,6 +97,11 @@ export default function Pricing() {
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <SEO
+        title="Pricing – PixelCloak Pro"
+        description="Get PixelCloak Pro for $9.99 — a one-time payment for unlimited exports, advanced detection, custom patterns, and a 3-device license. No subscription."
+        canonical="/pricing"
+      />
       <Header />
 
       <section className="pt-20 pb-24">
@@ -124,7 +140,7 @@ export default function Pricing() {
             </Card>
 
             {/* Pro */}
-            <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/20">
+            <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/20">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                   Pro
@@ -156,13 +172,23 @@ export default function Pricing() {
                 ))}
               </ul>
 
-              {error && (
-                <p className="text-sm text-red-500 dark:text-red-400 mb-3">{error}</p>
+              {hasPro ? (
+                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                  <Check size={16} className="text-emerald-500 shrink-0" />
+                  <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                    You already have PixelCloak Pro
+                  </span>
+                </div>
+              ) : (
+                <>
+                  {error && (
+                    <p className="text-sm text-red-500 dark:text-red-400 mb-3">{error}</p>
+                  )}
+                  <Button onClick={handleUpgrade} disabled={loading} className="w-full" size="lg">
+                    {loading ? 'Redirecting…' : 'Upgrade to Pro'}
+                  </Button>
+                </>
               )}
-
-              <Button onClick={handleUpgrade} disabled={loading} className="w-full" size="lg">
-                {loading ? 'Redirecting…' : 'Upgrade to Pro'}
-              </Button>
             </Card>
           </div>
 

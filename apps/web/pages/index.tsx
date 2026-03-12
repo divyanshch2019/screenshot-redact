@@ -7,6 +7,7 @@ import Container from '../components/Container'
 import FeatureCard from '../components/FeatureCard'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
+import SEO from '../components/SEO'
 
 const FREE_FEATURES = [
   '5 exports per day',
@@ -63,9 +64,34 @@ const FAQ = [
   },
 ]
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'PixelCloak',
+  applicationCategory: 'BrowserApplication',
+  operatingSystem: 'Chrome',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Automatically detect and redact emails, API keys, phone numbers, and sensitive data from screenshots. All processing happens locally — nothing leaves your device.',
+  url: 'https://pixelcloak.app',
+}
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <SEO
+        title="PixelCloak – Redact Screenshots Locally"
+        description="Automatically detect and redact emails, API keys, phone numbers, and sensitive data from screenshots. Privacy-first Chrome extension — all processing happens in your browser."
+        canonical="/"
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Header />
 
       {/* ── Hero ─────────────────────────────────────────────────── */}
@@ -102,11 +128,15 @@ export default function Home() {
                     href="https://chrome.google.com/webstore"
                     target="_blank"
                     rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 px-6 py-3 text-base bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                   >
-                    <Button size="lg">Install Extension</Button>
+                    Install Extension
                   </a>
-                  <Link href="/pricing">
-                    <Button variant="secondary" size="lg">Upgrade to Pro</Button>
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 px-6 py-3 text-base border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+                  >
+                    Upgrade to Pro
                   </Link>
                 </div>
               </AnimateIn>
@@ -220,7 +250,7 @@ export default function Home() {
               </Card>
             </AnimateIn>
             <AnimateIn delay={100} className="h-full">
-              <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 h-full flex flex-col">
+              <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/20 h-full flex flex-col">
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Pro</p>
                   <span className="text-xs font-semibold text-white bg-emerald-500 px-2.5 py-0.5 rounded-full">Popular</span>
@@ -235,8 +265,11 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <Link href="/pricing">
-                  <Button className="w-full">Upgrade to Pro</Button>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 px-4 py-2 text-sm w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                >
+                  Upgrade to Pro
                 </Link>
               </Card>
             </AnimateIn>
@@ -255,15 +288,19 @@ export default function Home() {
                 Unlock unlimited exports, advanced detection, and custom patterns for a single payment.
               </p>
               <div className="flex flex-wrap gap-3 justify-center">
-                <Link href="/pricing">
-                  <button className="inline-flex items-center justify-center gap-2 font-semibold rounded-xl px-6 py-3 text-sm bg-white text-emerald-700 hover:bg-emerald-50 transition-all duration-150 shadow-sm">
-                    View Pricing
-                  </button>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center justify-center gap-2 font-semibold rounded-xl px-6 py-3 text-sm bg-white text-emerald-700 hover:bg-emerald-50 transition-all duration-150 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                >
+                  View Pricing
                 </Link>
-                <a href="https://chrome.google.com/webstore" target="_blank" rel="noopener noreferrer">
-                  <button className="inline-flex items-center justify-center gap-2 font-medium rounded-xl px-6 py-3 text-sm text-white border border-white/40 hover:bg-white/10 transition-all duration-150">
-                    Install Free
-                  </button>
+                <a
+                  href="https://chrome.google.com/webstore"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 font-medium rounded-xl px-6 py-3 text-sm text-white border border-white/40 hover:bg-white/10 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                >
+                  Install Free
                 </a>
               </div>
             </div>

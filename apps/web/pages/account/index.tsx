@@ -6,8 +6,9 @@ import Button from '../../components/Button'
 import Card from '../../components/Card'
 import Container from '../../components/Container'
 import Header from '../../components/Header'
+import SEO from '../../components/SEO'
 import { getAccessToken } from '../../lib/auth'
-import { apiFetch } from '../../lib/api'
+import { apiFetch, apiPost } from '../../lib/api'
 
 interface Me {
   id: string
@@ -23,7 +24,7 @@ interface License {
   maxDevices: number
   purchasedAt: string | null
   activeDevices: number
-  devices: Array<{ name: string | null; deviceLast4: string | null; lastSeen: string }>
+  devices: Array<{ id: string; name: string | null; deviceLast4: string | null; lastSeen: string }>
 }
 
 type LoadState = 'idle' | 'loading' | 'no-auth' | 'loaded' | 'error'
@@ -57,6 +58,7 @@ export default function Account() {
   const [license, setLicense] = useState<License | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [removingDeviceId, setRemovingDeviceId] = useState<string | null>(null)
 
   const load = () => {
     getAccessToken().then((tok) => {
@@ -81,6 +83,20 @@ export default function Account() {
 
   useEffect(() => { load() }, [])
 
+  const [confirmDevice, setConfirmDevice] = useState<{ id: string; name: string | null } | null>(null)
+
+  const handleRemoveDevice = (deviceId: string) => {
+    getAccessToken().then((token) => {
+      if (!token) return
+      setConfirmDevice(null)
+      setRemovingDeviceId(deviceId)
+      apiPost('/functions/v1/device-remove', token, { deviceId })
+        .then(() => { load() })
+        .catch(() => { alert('Failed to remove device. Please try again.') })
+        .finally(() => { setRemovingDeviceId(null) })
+    })
+  }
+
   const handleCopy = () => {
     const key = license?.licenseKey
     if (!key) return
@@ -92,6 +108,11 @@ export default function Account() {
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <SEO
+        title="Account – PixelCloak"
+        description="Manage your PixelCloak account, license, and devices."
+        noindex
+      />
       <Header />
 
       {/* Payment success banner */}
@@ -170,23 +191,23 @@ export default function Account() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
               {/* ── Account Summary ── */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
                   Account Summary
                 </p>
                 <div className="space-y-4">
                   {me.name && (
                     <div>
-                      <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">Name</p>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mb-1">Name</p>
                       <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{me.name}</p>
                     </div>
                   )}
                   <div>
-                    <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">Email</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mb-1">Email</p>
                     <p className="text-sm text-zinc-900 dark:text-zinc-100">{me.email}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">Plan Status</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mb-1">Plan Status</p>
                     {license ? (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -200,7 +221,7 @@ export default function Account() {
                   </div>
                   {license && (
                     <div>
-                      <p className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wide mb-1">License Status</p>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mb-1">License Status</p>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 capitalize">
                         <Check size={11} />
                         {license.status}
@@ -212,7 +233,7 @@ export default function Account() {
 
               {/* ── License Key (pro) OR Upgrade CTA (free) ── */}
               {license ? (
-                <Card className="shadow-sm">
+                <Card className="">
                   <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
                     License Key
                   </p>
@@ -250,7 +271,7 @@ export default function Account() {
                   </div>
                 </Card>
               ) : (
-                <Card className="shadow-sm">
+                <Card className="">
                   <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
                     Upgrade to PixelCloak Pro
                   </p>
@@ -271,22 +292,22 @@ export default function Account() {
                 </Card>
               )}
 
-              {/* ── Active Devices ── (full width, pro only) */}
+              {/* ── Device Management ── (full width, pro only) */}
               {license && license.devices.length > 0 && (
-                <Card className="lg:col-span-2 shadow-sm">
+                <Card className="lg:col-span-2">
                   <div className="flex items-center justify-between mb-4">
                     <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
-                      Active Devices
+                      Device Management
                     </p>
                     <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-3 py-1 rounded-lg">
                       {license.activeDevices} of {license.maxDevices} devices
                     </span>
                   </div>
                   <div className="space-y-3">
-                    {license.devices.map((device, i) => (
+                    {license.devices.map((device) => (
                       <div
-                        key={i}
-                        className="flex items-center justify-between gap-4 p-4 bg-zinc-50 dark:bg-zinc-900 rounded-lg border border-zinc-100 dark:border-zinc-800"
+                        key={device.id}
+                        className="flex items-center justify-between gap-4 p-4 bg-zinc-50 dark:bg-zinc-900/60 rounded-lg border border-zinc-200 dark:border-zinc-800 shadow-[0_1px_4px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none hover:shadow-[0_2px_8px_rgba(0,0,0,0.08),0_4px_16px_rgba(0,0,0,0.08)] dark:hover:shadow-none hover:-translate-y-0.5 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-150"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-9 h-9 bg-white dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shrink-0">
@@ -302,13 +323,17 @@ export default function Account() {
                               )}
                             </p>
                             <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
-                              Active · {formatRelativeDate(device.lastSeen)}
+                              Last seen · {formatRelativeDate(device.lastSeen)}
                             </p>
                           </div>
                         </div>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                          Active
-                        </span>
+                        <button
+                          onClick={() => setConfirmDevice({ id: device.id, name: device.name })}
+                          disabled={removingDeviceId === device.id}
+                          className="shrink-0 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                        >
+                          {removingDeviceId === device.id ? 'Removing…' : 'Remove'}
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -317,7 +342,7 @@ export default function Account() {
 
               {/* ── Billing ── (full width, pro only) */}
               {license && (
-                <Card className="lg:col-span-2 shadow-sm">
+                <Card className="lg:col-span-2">
                   <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">
                     Billing &amp; Subscription
                   </p>
@@ -344,6 +369,35 @@ export default function Account() {
           )}
         </Container>
       </section>
+
+      {/* Remove device confirmation modal */}
+      {confirmDevice && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setConfirmDevice(null)} />
+          <div className="relative bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-xl w-full max-w-sm p-6 border-t-4 border-t-emerald-500">
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
+              Remove device?
+            </h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
+              <span className="font-medium text-zinc-700 dark:text-zinc-300">{confirmDevice.name ?? 'This device'}</span> will be deactivated and will need to re-enter your license key to use PixelCloak Pro.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setConfirmDevice(null)}
+                className="px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-zinc-200 dark:border-zinc-700 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleRemoveDevice(confirmDevice.id)}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

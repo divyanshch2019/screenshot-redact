@@ -6,6 +6,7 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import Container from '../components/Container'
 import Header from '../components/Header'
+import SEO from '../components/SEO'
 import { supabase } from '../lib/supabase'
 
 export default function Login() {
@@ -43,6 +44,11 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <SEO
+        title="Sign in – PixelCloak"
+        description="Sign in to your PixelCloak account to manage your license and devices."
+        noindex
+      />
       <Header />
 
       {/* Vertically centered login card */}

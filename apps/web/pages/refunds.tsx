@@ -2,10 +2,16 @@ import Link from 'next/link'
 import Container from '../components/Container'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
+import SEO from '../components/SEO'
 
 export default function Refunds() {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <SEO
+        title="Refund Policy – PixelCloak"
+        description="PixelCloak's refund policy. Learn about our 14-day money-back guarantee and how to request a refund."
+        canonical="/refunds"
+      />
       <Header />
 
       <section className="py-16">

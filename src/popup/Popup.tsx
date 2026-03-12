@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { ShortcutKeys } from '../shared/ShortcutKeys'
 
 type UsageInfo =
   | { kind: 'premium' }
@@ -46,6 +47,7 @@ function GearIcon() {
 
 export function Popup() {
   const [usage, setUsage] = useState<UsageInfo | null>(null)
+  const [shortcut, setShortcut] = useState<string | null>(null)
 
   useEffect(() => {
     chrome.storage.local
@@ -65,6 +67,11 @@ export function Popup() {
           setUsage({ kind: 'free', count, limit })
         }
       })
+
+    chrome.commands.getAll().then((commands) => {
+      const cmd = commands.find((c) => c.name === 'pixelcloak-shortcut')
+      setShortcut(cmd?.shortcut ?? null)
+    })
   }, [])
 
   return (
@@ -104,10 +111,10 @@ export function Popup() {
         </p>
 
         {usage?.kind === 'free' && (
-          <p className="text-center text-xs text-gray-400 dark:text-slate-500">
+          <p className="text-center text-xs text-gray-600 dark:text-slate-400">
             <button
               type="button"
-              className="text-emerald-500 hover:text-emerald-600 dark:text-emerald-400 font-medium transition-colors"
+              className="text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 font-medium transition-colors"
               onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/pricing' })}
             >
               Upgrade to Pro
@@ -115,7 +122,7 @@ export function Popup() {
             {' · '}
             <button
               type="button"
-              className="hover:text-gray-600 dark:hover:text-slate-300 transition-colors"
+              className="hover:text-gray-900 dark:hover:text-slate-300 transition-colors"
               onClick={() => chrome.runtime.openOptionsPage()}
             >
               Activate license
@@ -127,9 +134,23 @@ export function Popup() {
           Local processing. No uploads.
         </p>
 
-        <p className="text-center text-xs text-gray-400 dark:text-slate-500">
-          Capture shortcut: Alt + Shift + S
-        </p>
+        {shortcut ? (
+          <p className="flex items-center justify-center gap-1.5 text-xs text-gray-600 dark:text-slate-400">
+            Capture:
+            <ShortcutKeys shortcut={shortcut} />
+          </p>
+        ) : (
+          <p className="text-center text-xs text-gray-500 dark:text-slate-500">
+            No shortcut set —{' '}
+            <button
+              type="button"
+              className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
+              onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+            >
+              configure one
+            </button>
+          </p>
+        )}
 
         <div className="flex items-center justify-between pt-1">
           <button

@@ -1,6 +1,7 @@
 import Container from '../components/Container'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
+import SEO from '../components/SEO'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -16,6 +17,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function Privacy() {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <SEO
+        title="Privacy Policy – PixelCloak"
+        description="PixelCloak's privacy policy. We never process or store your screenshots. All OCR and detection happens locally in your browser."
+        canonical="/privacy"
+      />
       <Header />
 
       <section className="py-16">

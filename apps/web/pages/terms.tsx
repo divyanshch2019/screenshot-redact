@@ -1,6 +1,7 @@
 import Container from '../components/Container'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
+import SEO from '../components/SEO'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -16,6 +17,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function Terms() {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      <SEO
+        title="Terms of Service – PixelCloak"
+        description="Terms of service for PixelCloak. Read our usage terms, license restrictions, and conditions of use."
+        canonical="/terms"
+      />
       <Header />
 
       <section className="py-16">

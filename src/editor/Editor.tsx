@@ -300,6 +300,9 @@ function UpgradeModal({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upgrade-modal-title"
         className="relative w-full max-w-sm mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700"
         onClick={(e) => e.stopPropagation()}
       >
@@ -307,7 +310,7 @@ function UpgradeModal({ onClose }: { onClose: () => void }) {
           <div className="w-12 h-12 rounded-xl bg-emerald-500 dark:bg-emerald-400 mx-auto mb-3 flex items-center justify-center text-white dark:text-slate-900">
             <CrownIcon />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Upgrade to PixelCloak Pro</h2>
+          <h2 id="upgrade-modal-title" className="text-xl font-semibold text-gray-900 dark:text-slate-100">Upgrade to PixelCloak Pro</h2>
           <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             You've reached your daily export limit. Unlock unlimited exports and advanced redaction tools.
           </p>
@@ -354,12 +357,17 @@ function UpgradeModal({ onClose }: { onClose: () => void }) {
 function WelcomeModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60">
-      <div className="relative w-full max-w-sm mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="welcome-modal-title"
+        className="relative w-full max-w-sm mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700"
+      >
         <div className="px-6 pt-6 pb-2 text-center">
           <div className="w-12 h-12 rounded-xl bg-emerald-500 dark:bg-emerald-400 mx-auto mb-3 flex items-center justify-center text-white dark:text-slate-900">
             <ShieldIcon />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Welcome to PixelCloak</h2>
+          <h2 id="welcome-modal-title" className="text-xl font-semibold text-gray-900 dark:text-slate-100">Welcome to PixelCloak</h2>
           <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">Local screenshot redaction — no uploads, no accounts.</p>
         </div>
         <div className="px-6 py-4 space-y-2.5">
@@ -1250,6 +1258,8 @@ export function Editor({ imageData }: Props) {
               ref={canvasRef}
               className="block max-w-full"
               tabIndex={0}
+              role="img"
+              aria-label="Image redaction canvas — click and drag to draw redaction boxes, right-click a box to remove it"
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
@@ -1304,11 +1314,17 @@ export function Editor({ imageData }: Props) {
                         className="flex items-center gap-3 opacity-60 cursor-pointer group/lock"
                         title={`${tooltip} — click to unlock`}
                         onClick={() => setIsSettingsOpen(true)}
+                        role="button"
+                        aria-label={`${label} — Pro feature, click to open settings`}
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setIsSettingsOpen(true) }}
                       >
                         <input
                           type="checkbox"
                           checked={detectionEnabled[key]}
                           readOnly
+                          aria-disabled="true"
+                          tabIndex={-1}
                           className="w-4 h-4 rounded border border-gray-300 dark:border-slate-600 pointer-events-none"
                         />
                         <span className="text-sm font-medium text-gray-600 dark:text-slate-400 flex items-center gap-2 group-hover/lock:text-gray-900 dark:group-hover/lock:text-slate-100 transition-colors">
@@ -1463,6 +1479,8 @@ export function Editor({ imageData }: Props) {
                   min="0"
                   max="1"
                   step="0.05"
+                  aria-label="Blur opacity"
+                  aria-valuetext={`${Math.round(blurOpacity * 100)}%`}
                   title="Adjust how opaque the blur redaction appears — higher values are more obscuring"
                   value={blurOpacity}
                   onChange={(e) => setBlurOpacity(Number(e.target.value))}
@@ -1493,12 +1511,15 @@ export function Editor({ imageData }: Props) {
           onClick={() => setIsSettingsOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-modal-title"
             className="relative w-full max-w-md mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 flex flex-col max-h-[85vh]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-slate-700 shrink-0">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Settings</h2>
+              <h2 id="settings-modal-title" className="text-lg font-semibold text-gray-900 dark:text-slate-100">Settings</h2>
               <button
                 type="button"
                 className="p-1.5 rounded-lg text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700 transition-all duration-150"
@@ -1697,7 +1718,7 @@ export function Editor({ imageData }: Props) {
                       <span className="text-sm font-semibold text-emerald-500 dark:text-emerald-400">Pro</span>
                       <button
                         type="button"
-                        className="text-sm text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 underline underline-offset-2 transition-colors"
+                        className="text-sm text-emerald-500 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-200 underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                         onClick={() => { setIsLicenseFormOpen((v) => !v); setActivationError(null); setActivationSuccess(false) }}
                       >
                         Update license key
@@ -1708,6 +1729,7 @@ export function Editor({ imageData }: Props) {
                         <input
                           type="text"
                           placeholder="RDX-XXXX-XXXX-XXXX"
+                          aria-label="License key"
                           title="Your PixelCloak Pro license key — found in your purchase confirmation email"
                           value={activationKey}
                           onChange={(e) => { setActivationKey(e.target.value); setActivationError(null) }}
@@ -1747,16 +1769,17 @@ export function Editor({ imageData }: Props) {
                         <button
                           type="button"
                           onClick={() => { setIsActivateFormOpen(true); setActivationError(null) }}
-                          className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors"
+                          className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                         >
                           Already purchased? Enter license key →
                         </button>
                       ) : (
                         <div className="space-y-2">
-                          <p className="text-xs text-gray-400 dark:text-slate-500">Enter your license key:</p>
+                          <p className="text-xs text-gray-600 dark:text-slate-400">Enter your license key:</p>
                           <input
                             type="text"
                             placeholder="RDX-XXXX-XXXX-XXXX"
+                            aria-label="License key"
                             title="Your PixelCloak Pro license key — found in your purchase confirmation email"
                             autoFocus
                             value={activationKey}
