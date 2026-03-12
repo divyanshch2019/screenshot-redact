@@ -658,95 +658,84 @@
           <div class="legend">
             <div class="legend-item">
               <div class="legend-dot legend-dot-true"></div>
-              Will be detected — real sensitive pattern
+              Detected — valid sensitive pattern
             </div>
             <div class="legend-item">
               <div class="legend-dot legend-dot-fp"></div>
-              Will NOT be detected — looks sensitive but fails validation
+              Not detected — looks sensitive but fails validation rules
             </div>
           </div>
 
           <table>
             <thead>
               <tr>
-                <th>Type</th>
-                <th>Value</th>
-                <th>Why it passes / fails</th>
+                <th>SSN</th>
+                <th>Phone</th>
+                <th>Credit Card</th>
+                <th>API Key</th>
               </tr>
             </thead>
             <tbody>
-
               <tr>
-                <td>SSN — valid</td>
                 <td><span class="detect-true">482-55-7739</span></td>
-                <td class="dim">Passes all exclusion checks</td>
-              </tr>
-              <tr>
-                <td>SSN — invalid (area 000)</td>
-                <td><span class="detect-fp">000-24-8801</span></td>
-                <td class="dim">Area 000 is never issued — excluded by SSN rules</td>
-              </tr>
-              <tr>
-                <td>SSN — invalid (area 666)</td>
-                <td><span class="detect-fp">666-45-7231</span></td>
-                <td class="dim">Area 666 is never issued — excluded by SSN rules</td>
-              </tr>
-              <tr>
-                <td>SSN — invalid (area 9xx)</td>
-                <td><span class="detect-fp">987-65-4321</span></td>
-                <td class="dim">Areas 900–999 are reserved — not a real SSN</td>
-              </tr>
-
-              <tr>
-                <td>Credit card — valid Visa</td>
-                <td><span class="detect-true">4532 0151 1283 0564</span></td>
-                <td class="dim">Starts with 4 — Visa BIN</td>
-              </tr>
-              <tr>
-                <td>Credit card — invalid prefix</td>
-                <td><span class="detect-fp">1234 5678 9012 3456</span></td>
-                <td class="dim">Prefix 1 matches no card network (Visa=4, MC=5, Amex=34/37, Discover=6)</td>
-              </tr>
-              <tr>
-                <td>Credit card — invalid prefix</td>
-                <td><span class="detect-fp">9876 5432 1098 7654</span></td>
-                <td class="dim">Prefix 9 matches no card network</td>
-              </tr>
-
-              <tr>
-                <td>Phone — valid US</td>
                 <td><span class="detect-true">303-867-5309</span></td>
-                <td class="dim">Valid NANP area code — matches phone pattern</td>
-              </tr>
-              <tr>
-                <td>Phone — invalid area code</td>
-                <td><span class="detect-fp">100-123-4567</span></td>
-                <td class="dim">NANP area codes must start with 2–9, not 1</td>
-              </tr>
-              <tr>
-                <td>Phone — too short</td>
-                <td><span class="detect-fp">555-0102</span></td>
-                <td class="dim">Only 7 digits — missing area code, pattern requires 10 digits</td>
-              </tr>
-
-              <tr>
-                <td>API key — valid</td>
+                <td><span class="detect-true">4532 0151 1283 0564</span></td>
                 <td><span class="detect-true">sk_live_EXAMPLEEXAMPLEEXAMPLEEXAMPLE</span></td>
-                <td class="dim">Matches sk_live_ prefix + 24+ alphanumeric chars</td>
               </tr>
               <tr>
-                <td>API key — too short</td>
+                <td><span class="detect-fp">000-24-8801</span></td>
+                <td><span class="detect-fp">100-123-4567</span></td>
+                <td><span class="detect-fp">1234 5678 9012 3456</span></td>
                 <td><span class="detect-fp">sk_live_short123</span></td>
-                <td class="dim">Only 8 chars after prefix — minimum is 16</td>
               </tr>
               <tr>
-                <td>API key — unknown prefix</td>
+                <td><span class="detect-fp">666-45-7231</span></td>
+                <td><span class="detect-fp">555-0102</span></td>
+                <td><span class="detect-fp">9876 5432 1098 7654</span></td>
                 <td><span class="detect-fp">tok_1234567890abcdef1234567890abcdef</span></td>
-                <td class="dim">Prefix tok_ is not in recognised list (sk/pk/rk/api/re/whsec/AKIA/ghp)</td>
               </tr>
-
+              <tr>
+                <td><span class="detect-fp">987-65-4321</span></td>
+                <td><span class="detect-fp">000-555-1234</span></td>
+                <td><span class="detect-fp">8800 0000 0000 0000</span></td>
+                <td><span class="detect-fp">api_key</span></td>
+              </tr>
             </tbody>
           </table>
+
+          <div style="margin-top:14px; display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:12px; font-size:11px; color:#475569; line-height:1.7;">
+            <div>
+              <strong style="color:#64748b">SSN rules:</strong><br>
+              Area 000 never issued<br>
+              Area 666 never issued<br>
+              Areas 900–999 reserved<br>
+              Group 00 invalid<br>
+              Serial 0000 invalid
+            </div>
+            <div>
+              <strong style="color:#64748b">Phone rules:</strong><br>
+              Area code must start 2–9<br>
+              Area code 000 invalid<br>
+              Minimum 10 digits required<br>
+              7-digit numbers skipped
+            </div>
+            <div>
+              <strong style="color:#64748b">Card rules:</strong><br>
+              Visa starts with 4<br>
+              MC starts with 51–55<br>
+              Amex starts with 34/37<br>
+              Discover starts 6011/65<br>
+              Other prefixes skipped
+            </div>
+            <div>
+              <strong style="color:#64748b">API key rules:</strong><br>
+              Must use known prefix<br>
+              (sk/pk/rk/api/re/whsec/AKIA/ghp)<br>
+              Min 16 chars after prefix<br>
+              Unknown prefixes skipped
+            </div>
+          </div>
+
         </div>
       </div>
 
