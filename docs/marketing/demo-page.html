@@ -149,11 +149,16 @@
       margin-bottom: 20px;
       overflow: hidden;
     }
+    .card.collapsed .card-body { display: none; }
+    .card.collapsed .card-header { border-bottom: none; }
     .card-header {
       padding: 14px 20px;
       border-bottom: 1px solid #1e2330;
       display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
     }
+    .card-header:hover { background: #181c27; }
     .card-header h2 {
       font-size: 13px; font-weight: 600; color: #e2e8f0;
       display: flex; align-items: center; gap: 8px;
@@ -163,6 +168,12 @@
       padding: 2px 7px; border-radius: 4px;
       background: #1e2330; color: #64748b;
     }
+    .card-chevron {
+      color: #475569; font-size: 11px;
+      transition: transform 0.15s;
+      flex-shrink: 0;
+    }
+    .card.collapsed .card-chevron { transform: rotate(-90deg); }
     .card-body { padding: 20px; }
 
     /* ── Table ─────────────────────────────────────────── */
@@ -360,7 +371,7 @@
       <!-- ── API Keys ─────────────────────────────────────── -->
       <div class="card">
         <div class="card-header">
-          <h2>API Keys <span class="card-tag">LIVE</span></h2>
+          <h2>API Keys <span class="card-tag">LIVE</span></h2><span class="card-chevron">▼</span>
           <button class="btn btn-ghost" style="font-size:11px; padding:4px 10px;">+ New key</button>
         </div>
         <div class="card-body" style="padding:0">
@@ -418,7 +429,7 @@
       <!-- ── Team Members ─────────────────────────────────── -->
       <div class="card">
         <div class="card-header">
-          <h2>Team Members</h2>
+          <h2>Team Members</h2><span class="card-chevron">▼</span>
           <button class="btn btn-ghost" style="font-size:11px; padding:4px 10px;">Invite</button>
         </div>
         <div class="card-body" style="padding:0">
@@ -471,7 +482,7 @@
         <!-- ── Payment Methods ─────────────────────────── -->
         <div class="card">
           <div class="card-header">
-            <h2>Payment Methods <span class="card-tag">BILLING</span></h2>
+            <h2>Payment Methods <span class="card-tag">BILLING</span></h2><span class="card-chevron">▼</span>
           </div>
           <div class="card-body" style="padding:0">
             <table>
@@ -506,7 +517,7 @@
         <!-- ── Identity Records ─────────────────────────── -->
         <div class="card">
           <div class="card-header">
-            <h2>Identity Records <span class="card-tag">HR</span></h2>
+            <h2>Identity Records <span class="card-tag">HR</span></h2><span class="card-chevron">▼</span>
           </div>
           <div class="card-body" style="padding:0">
             <table>
@@ -543,7 +554,7 @@
       <!-- ── Environment Variables ─────────────────────── -->
       <div class="card">
         <div class="card-header">
-          <h2>Environment Variables <span class="card-tag">PRODUCTION</span></h2>
+          <h2>Environment Variables <span class="card-tag">PRODUCTION</span></h2><span class="card-chevron">▼</span>
           <button class="btn btn-ghost" style="font-size:11px; padding:4px 10px;">Edit</button>
         </div>
         <div class="card-body">
@@ -573,7 +584,7 @@
       <!-- ── Auth Sessions ─────────────────────────────── -->
       <div class="card">
         <div class="card-header">
-          <h2>Active Sessions &amp; Auth Tokens</h2>
+          <h2>Active Sessions &amp; Auth Tokens</h2><span class="card-chevron">▼</span>
         </div>
         <div class="card-body" style="padding:0">
           <table>
@@ -616,7 +627,7 @@
       <!-- ── Service Accounts ─────────────────────────── -->
       <div class="card">
         <div class="card-header">
-          <h2>Service Account Contacts</h2>
+          <h2>Service Account Contacts</h2><span class="card-chevron">▼</span>
         </div>
         <div class="card-body">
           <div class="kv-grid">
@@ -651,7 +662,7 @@
       <!-- ── Detection Accuracy Demo ────────────────────── -->
       <div class="card">
         <div class="card-header">
-          <h2>Detection Accuracy Test <span class="card-tag">DEMO</span></h2>
+          <h2>Detection Accuracy Test <span class="card-tag">DEMO</span></h2><span class="card-chevron">▼</span>
         </div>
         <div class="card-body">
 
@@ -711,5 +722,16 @@
 
 </div>
 
+<script>
+  document.querySelectorAll(".card-header").forEach(function(h) {
+    // Stop action buttons inside headers from triggering collapse
+  h.querySelectorAll("button").forEach(function(btn) {
+    btn.addEventListener("click", function(e) { e.stopPropagation(); });
+  });
+  h.addEventListener("click", function() {
+      h.closest(".card").classList.toggle("collapsed");
+    });
+  });
+</script>
 </body>
 </html>
