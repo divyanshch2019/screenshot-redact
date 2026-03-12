@@ -66,9 +66,10 @@ export function Settings() {
   const [isPremium, setIsPremium] = useState(false)
   const [licenseLast4, setLicenseLast4] = useState<string | null>(null)
   const [customPatterns, setCustomPatterns] = useState<CustomPattern[]>([])
+  const [isAddingPattern, setIsAddingPattern] = useState(false)
+  const [editingPatternIndex, setEditingPatternIndex] = useState<number | null>(null)
   const [newPatternName, setNewPatternName] = useState('')
   const [newPatternRegex, setNewPatternRegex] = useState('')
-  const [patternError, setPatternError] = useState<string | null>(null)
   const [deviceId, setDeviceId] = useState<string | null>(null)
   const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
   const [appVersion] = useState(() => chrome.runtime.getManifest().version)
@@ -178,14 +179,12 @@ export function Settings() {
   }
 
   function handleAddPattern() {
-    setPatternError(null)
     const name = newPatternName.trim()
     const pattern = newPatternRegex.trim()
     if (!name || !pattern) return
     try {
       new RegExp(pattern)
     } catch {
-      setPatternError('Invalid regex pattern.')
       return
     }
     const updated = [...customPatterns, { name, pattern }]
@@ -193,12 +192,44 @@ export function Settings() {
     chrome.storage.local.set({ customDetectionPatterns: updated })
     setNewPatternName('')
     setNewPatternRegex('')
+    setIsAddingPattern(false)
   }
 
   function handleDeletePattern(index: number) {
     const updated = customPatterns.filter((_, i) => i !== index)
     setCustomPatterns(updated)
     chrome.storage.local.set({ customDetectionPatterns: updated })
+  }
+
+  function handleStartEdit(index: number) {
+    const cp = customPatterns[index]
+    if (!cp) return
+    setEditingPatternIndex(index)
+    setNewPatternName(cp.name)
+    setNewPatternRegex(cp.pattern)
+    setIsAddingPattern(false)
+  }
+
+  function handleSaveEdit() {
+    if (editingPatternIndex === null) return
+    const name = newPatternName.trim()
+    const pattern = newPatternRegex.trim()
+    if (!name || !pattern) return
+    try { new RegExp(pattern) } catch { return }
+    const updated = customPatterns.map((cp, i) =>
+      i === editingPatternIndex ? { name, pattern } : cp
+    )
+    setCustomPatterns(updated)
+    chrome.storage.local.set({ customDetectionPatterns: updated })
+    setEditingPatternIndex(null)
+    setNewPatternName('')
+    setNewPatternRegex('')
+  }
+
+  function handleCancelEdit() {
+    setEditingPatternIndex(null)
+    setNewPatternName('')
+    setNewPatternRegex('')
   }
 
   return (
@@ -322,53 +353,145 @@ export function Settings() {
             </section>
 
             <section className="bg-white dark:bg-slate-800/60 rounded-2xl border border-gray-200 dark:border-slate-700 px-4 py-3">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Custom Patterns</p>
+                {isPremium && !isAddingPattern && editingPatternIndex === null && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingPattern(true)}
+                    className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 transition-colors"
+                  >
+                    + New pattern
+                  </button>
+                )}
                 {!isPremium && <span className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-slate-500"><LockIcon />Pro</span>}
               </div>
 
               {isPremium ? (
                 <div className="space-y-2">
+                  {/* Saved patterns list */}
                   {customPatterns.length > 0 && (
-                    <ul className="space-y-1">
+                    <ul className="space-y-1 mb-3">
                       {customPatterns.map((cp, i) => (
-                        <li key={i} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-gray-50 dark:bg-slate-700/60">
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">{cp.name}</p>
-                            <p className="text-xs text-gray-400 dark:text-slate-500 font-mono truncate">{cp.pattern}</p>
-                          </div>
-                          <button type="button" className="shrink-0 text-sm text-red-400 hover:text-red-600 transition-colors" onClick={() => handleDeletePattern(i)}>×</button>
+                        <li key={i}>
+                          {editingPatternIndex === i ? (() => {
+                            let regexValid: boolean | null = null
+                            if (newPatternRegex.trim()) {
+                              try { new RegExp(newPatternRegex.trim()); regexValid = true }
+                              catch { regexValid = false }
+                            }
+                            return (
+                              <div className="space-y-2 px-2.5 py-2.5 rounded-lg border border-violet-300 dark:border-violet-700 bg-violet-50 dark:bg-violet-950/30">
+                                <input
+                                  type="text"
+                                  value={newPatternName}
+                                  onChange={(e) => setNewPatternName(e.target.value)}
+                                  autoFocus
+                                  className="w-full px-2.5 py-1.5 rounded-md text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                                />
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    value={newPatternRegex}
+                                    onChange={(e) => setNewPatternRegex(e.target.value)}
+                                    className={`w-full px-2.5 py-1.5 pr-20 rounded-md text-sm border font-mono bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2
+                                      ${regexValid === false ? 'border-red-400 focus:ring-red-400' : regexValid === true ? 'border-emerald-400 focus:ring-emerald-500' : 'border-gray-200 dark:border-slate-600 focus:ring-violet-500'}`}
+                                  />
+                                  {newPatternRegex.trim() && (
+                                    <span className={`absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium pointer-events-none ${regexValid ? 'text-emerald-500' : 'text-red-500'}`}>
+                                      {regexValid ? '✓ Valid' : '✗ Invalid'}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex gap-2">
+                                  <button type="button" className="flex-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-violet-500 hover:bg-violet-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed" disabled={!newPatternName.trim() || regexValid !== true} onClick={handleSaveEdit}>Save</button>
+                                  <button type="button" className="px-2.5 py-1.5 rounded-md text-xs font-medium border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-slate-400 hover:text-gray-900 transition-colors" onClick={handleCancelEdit}>Cancel</button>
+                                </div>
+                              </div>
+                            )
+                          })() : (
+                            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-gray-50 dark:bg-slate-700/60">
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">{cp.name}</p>
+                                <p className="text-xs text-gray-400 dark:text-slate-500 font-mono truncate">{cp.pattern}</p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button type="button" className="text-xs text-gray-400 dark:text-slate-500 hover:text-violet-600 dark:hover:text-violet-400 transition-colors px-1" onClick={() => handleStartEdit(i)}>Edit</button>
+                                <button type="button" className="text-sm text-red-400 hover:text-red-600 transition-colors px-1" onClick={() => handleDeletePattern(i)}>×</button>
+                              </div>
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>
                   )}
-                  <input
-                    type="text"
-                    placeholder="Pattern name"
-                    value={newPatternName}
-                    onChange={(e) => setNewPatternName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600
-                      bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100
-                      placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Regex (e.g. EMP-[0-9]{6})"
-                    value={newPatternRegex}
-                    onChange={(e) => { setNewPatternRegex(e.target.value); setPatternError(null) }}
-                    className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600
-                      bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 font-mono
-                      placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                  {patternError && <p className="text-sm text-red-500">{patternError}</p>}
-                  <button
-                    type="button"
-                    className="w-full px-3 py-2 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white transition-colors disabled:opacity-50"
-                    disabled={!newPatternName.trim() || !newPatternRegex.trim()}
-                    onClick={handleAddPattern}
-                  >
-                    Add Pattern
-                  </button>
+
+                  {/* Add new pattern form */}
+                  {isAddingPattern && (() => {
+                    let regexValid: boolean | null = null
+                    if (newPatternRegex.trim()) {
+                      try { new RegExp(newPatternRegex.trim()); regexValid = true }
+                      catch { regexValid = false }
+                    }
+                    return (
+                      <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-slate-700">
+                        <input
+                          type="text"
+                          placeholder="Pattern name (e.g. IP Address)"
+                          value={newPatternName}
+                          onChange={(e) => setNewPatternName(e.target.value)}
+                          autoFocus
+                          className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600
+                            bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100
+                            placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                        <div className="relative">
+                          <input
+                            type="text"
+                            placeholder="Regex (e.g. EMP-[0-9]{6})"
+                            value={newPatternRegex}
+                            onChange={(e) => setNewPatternRegex(e.target.value)}
+                            className={`w-full px-3 py-2 pr-20 rounded-lg text-sm border font-mono
+                              bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100
+                              placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2
+                              ${regexValid === false
+                                ? 'border-red-400 dark:border-red-500 focus:ring-red-400'
+                                : regexValid === true
+                                  ? 'border-emerald-400 dark:border-emerald-600 focus:ring-emerald-500'
+                                  : 'border-gray-200 dark:border-slate-600 focus:ring-emerald-500'
+                              }`}
+                          />
+                          {newPatternRegex.trim() && (
+                            <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium pointer-events-none
+                              ${regexValid ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
+                              {regexValid ? '✓ Valid' : '✗ Invalid'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            className="flex-1 px-3 py-2 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            disabled={!newPatternName.trim() || regexValid !== true}
+                            onClick={handleAddPattern}
+                          >
+                            Save Pattern
+                          </button>
+                          <button
+                            type="button"
+                            className="px-3 py-2 rounded-lg text-sm font-medium border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 transition-colors"
+                            onClick={() => { setIsAddingPattern(false); setNewPatternName(''); setNewPatternRegex('') }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })()}
+
+                  {!isAddingPattern && customPatterns.length === 0 && (
+                    <p className="text-sm text-gray-400 dark:text-slate-500">No custom patterns yet. Click "+ New pattern" to add one.</p>
+                  )}
                 </div>
               ) : (
                 <p className="text-sm text-gray-500 dark:text-slate-400">Activate a Pro license to add custom regex detection patterns.</p>

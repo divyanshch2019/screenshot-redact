@@ -408,14 +408,12 @@ export function Editor({ imageData }: Props) {
   const [workingImageData, setWorkingImageData] = useState(imageData)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [customPatterns, setCustomPatterns] = useState<Array<{name: string; pattern: string}>>([])
-  const [newPatternName, setNewPatternName] = useState('')
-  const [newPatternRegex, setNewPatternRegex] = useState('')
-  const [patternError, setPatternError] = useState<string | null>(null)
+  const [enabledCustomPatterns, setEnabledCustomPatterns] = useState<Set<number>>(new Set())
+
   const [copySuccess, setCopySuccess] = useState(false)
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false)
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false)
-  const [sidebarRegex, setSidebarRegex] = useState('')
-  const [sidebarRegexError, setSidebarRegexError] = useState<string | null>(null)
+
   const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
   const [captureToast, setCaptureToast] = useState(false)
   const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false)
@@ -541,7 +539,11 @@ export function Editor({ imageData }: Props) {
           setUsageInfo({ count, limit })
         }
         const cp = data['customDetectionPatterns']
-        if (Array.isArray(cp)) setCustomPatterns(cp as Array<{name: string; pattern: string}>)
+        if (Array.isArray(cp)) {
+          const parsed = cp as Array<{name: string; pattern: string}>
+          setCustomPatterns(parsed)
+          setEnabledCustomPatterns(new Set(parsed.map((_, i) => i)))
+        }
         if (data['hasSeenWelcome'] !== true) {
           setIsWelcomeOpen(true)
           chrome.storage.local.set({ hasSeenWelcome: true })
@@ -587,6 +589,16 @@ export function Editor({ imageData }: Props) {
       }
       if (changes['isPremium']?.newValue !== undefined) {
         setIsPremium(changes['isPremium'].newValue as boolean)
+      }
+      if (changes['customDetectionPatterns']?.newValue !== undefined) {
+        const cp = changes['customDetectionPatterns'].newValue as Array<{name: string; pattern: string}>
+        setCustomPatterns(cp)
+        setEnabledCustomPatterns((prev) => {
+          // Enable any newly added patterns (indices that didn't exist before)
+          const next = new Set(prev)
+          cp.forEach((_, i) => { if (!next.has(i)) next.add(i) })
+          return next
+        })
       }
     }
     chrome.storage.onChanged.addListener(handleStorageChange)
@@ -906,45 +918,7 @@ export function Editor({ imageData }: Props) {
     chrome.storage.local.set({ blurOpacity: val })
   }
 
-  function handleAddPattern() {
-    setPatternError(null)
-    const name = newPatternName.trim()
-    const pattern = newPatternRegex.trim()
-    if (!name || !pattern) return
-    try {
-      new RegExp(pattern)
-    } catch {
-      setPatternError('Invalid regex pattern.')
-      return
-    }
-    const updated = [...customPatterns, { name, pattern }]
-    setCustomPatterns(updated)
-    chrome.storage.local.set({ customDetectionPatterns: updated })
-    setNewPatternName('')
-    setNewPatternRegex('')
-  }
 
-  function handleDeletePattern(index: number) {
-    const updated = customPatterns.filter((_, i) => i !== index)
-    setCustomPatterns(updated)
-    chrome.storage.local.set({ customDetectionPatterns: updated })
-  }
-
-  function handleAddSidebarPattern() {
-    setSidebarRegexError(null)
-    const pattern = sidebarRegex.trim()
-    if (!pattern) return
-    try {
-      new RegExp(pattern)
-    } catch {
-      setSidebarRegexError('Invalid regex pattern.')
-      return
-    }
-    const updated = [...customPatterns, { name: pattern, pattern }]
-    setCustomPatterns(updated)
-    chrome.storage.local.set({ customDetectionPatterns: updated })
-    setSidebarRegex('')
-  }
 
   const ACTIVATION_ERROR_MESSAGES: Record<string, string> = {
     INVALID_LICENSE: 'License key not found. Please check and try again.',
@@ -1020,11 +994,11 @@ export function Editor({ imageData }: Props) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            disabled={mode === 'crop'}
+            disabled={mode === 'crop' || (!(Object.values(detectionEnabled) as boolean[]).some(Boolean) && enabledCustomPatterns.size === 0)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
               bg-emerald-500 text-white dark:bg-emerald-400 dark:text-slate-900
               transition-all duration-150
-              ${mode === 'crop'
+              ${(mode === 'crop' || (!(Object.values(detectionEnabled) as boolean[]).some(Boolean) && enabledCustomPatterns.size === 0))
                 ? 'opacity-40 cursor-not-allowed'
                 : 'hover:bg-emerald-600 dark:hover:bg-emerald-300 hover:scale-[1.02]'
               }`}
@@ -1075,31 +1049,42 @@ export function Editor({ imageData }: Props) {
                   detectionBlocks = result
                 }
 
+                console.log('[PixelCloak] Auto-detect: total DOM blocks =', detectionBlocks.length)
+                console.log('[PixelCloak] origScale:', origScale, '| canvas:', canvas.width, '×', canvas.height, '| editor window:', window.innerWidth, '×', window.innerHeight)
+                console.log('[PixelCloak] Block texts:', detectionBlocks.map((b) => b.text))
+
                 const enabledTypes = (Object.keys(detectionEnabled) as DetectionType[]).filter(
                   (key) => detectionEnabled[key],
                 )
                 const boxes = detectSensitiveBlocks(detectionBlocks, enabledTypes)
+                console.log('[PixelCloak] Built-in detections found:', boxes.length)
                 for (const box of boxes) {
                   // Coordinates are already in canvas px — no further scaling needed
                   addRedaction({ x: box.x, y: box.y, width: box.width, height: box.height, source: 'auto' })
                 }
-                if (isPremium) {
-                  chrome.storage.local.get('customDetectionPatterns').then((data) => {
-                    const patterns = (data['customDetectionPatterns'] ?? []) as Array<{ name: string; pattern: string }>
-                    for (const cp of patterns) {
-                      let re: RegExp
-                      try {
-                        re = new RegExp(cp.pattern, 'i')
-                      } catch {
-                        continue
-                      }
-                      for (const block of detectionBlocks) {
-                        if (re.test(block.text)) {
-                          addRedaction({ x: block.rect.x, y: block.rect.y, width: block.rect.width, height: block.rect.height, source: 'auto' })
-                        }
-                      }
+                // Run enabled custom patterns
+                console.log('[PixelCloak] Custom patterns in state:', customPatterns.length, '| enabled indices:', [...enabledCustomPatterns])
+                for (let i = 0; i < customPatterns.length; i++) {
+                  if (!enabledCustomPatterns.has(i)) continue
+                  const cp = customPatterns[i]
+                  if (!cp) continue
+                  let re: RegExp
+                  try {
+                    re = new RegExp(cp.pattern, 'i')
+                  } catch (err) {
+                    console.warn('[PixelCloak] Custom pattern invalid regex:', cp.pattern, err)
+                    continue
+                  }
+                  console.log(`[PixelCloak] Testing pattern "${cp.name}" (${cp.pattern}) against ${detectionBlocks.length} blocks`)
+                  let matchCount = 0
+                  for (const block of detectionBlocks) {
+                    if (re.test(block.text)) {
+                      matchCount++
+                      console.log(`[PixelCloak]   ✓ Match: "${block.text}" → rect:`, block.rect)
+                      addRedaction({ x: block.rect.x, y: block.rect.y, width: block.rect.width, height: block.rect.height, source: 'auto' })
                     }
-                  })
+                  }
+                  if (matchCount === 0) console.log(`[PixelCloak]   ✗ No matches for "${cp.name}"`)
                 }
               })
             }}
@@ -1130,10 +1115,11 @@ export function Editor({ imageData }: Props) {
           <button
             type="button"
             disabled={mode === 'crop'}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150
+              bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-300
               ${mode === 'crop'
-                ? 'opacity-40 cursor-not-allowed text-gray-600 dark:text-slate-400'
-                : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100'
+                ? 'opacity-40 cursor-not-allowed'
+                : 'hover:bg-gray-200 dark:hover:bg-slate-600 hover:scale-[1.02]'
               }`}
             onClick={() => {
               clearRedactions()
@@ -1335,58 +1321,65 @@ export function Editor({ imageData }: Props) {
                 </div>
               </div>
 
-              {/* Custom Regex */}
+              {/* Custom Patterns */}
               <div className="border-t border-gray-200 dark:border-slate-700 pt-4 mt-2">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide">Custom Patterns</p>
+                  {!isPremium && <span className="text-xs text-gray-400 dark:text-slate-500 flex items-center gap-1"><LockIcon />Pro</span>}
+                </div>
                 {isPremium ? (
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide">Custom Regex</p>
-                    <input
-                      type="text"
-                      placeholder="sk_live_[0-9a-zA-Z]{24}"
-                      title="Enter a custom regex pattern — e.g. EMP-[0-9]{6} to detect employee IDs"
-                      value={sidebarRegex}
-                      onChange={(e) => { setSidebarRegex(e.target.value); setSidebarRegexError(null) }}
-                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600
-                        bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 font-mono
-                        placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                    {sidebarRegexError && (
-                      <p className="text-xs text-red-500 dark:text-red-400">{sidebarRegexError}</p>
-                    )}
+                  customPatterns.length > 0 ? (
+                    <div className="space-y-3">
+                      {customPatterns.map((cp, i) => (
+                        <label key={i} title={cp.pattern} className="flex items-center gap-3 cursor-pointer group">
+                          <input
+                            type="checkbox"
+                            checked={enabledCustomPatterns.has(i)}
+                            onChange={() => {
+                              setEnabledCustomPatterns((prev) => {
+                                const next = new Set(prev)
+                                if (next.has(i)) next.delete(i); else next.add(i)
+                                return next
+                              })
+                            }}
+                            className="w-4 h-4 accent-violet-500 rounded border border-gray-300 dark:border-slate-600 shrink-0"
+                          />
+                          <span className="text-sm font-medium text-gray-900 dark:text-slate-100 flex items-center gap-2 min-w-0 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
+                            <span className="truncate">{cp.name}</span>
+                            <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 font-semibold leading-none">custom</span>
+                          </span>
+                        </label>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => chrome.runtime.openOptionsPage()}
+                        className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors"
+                      >
+                        Manage patterns in Settings →
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="text-sm text-gray-500 dark:text-slate-400 mb-2">Want to add custom patterns?</p>
+                      <button
+                        type="button"
+                        onClick={() => chrome.runtime.openOptionsPage()}
+                        className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors"
+                      >
+                        Add custom patterns in Settings →
+                      </button>
+                    </div>
+                  )
+                ) : (
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-slate-400 mb-1">Want to add custom patterns?</p>
                     <button
                       type="button"
-                      className="w-full px-4 py-2 rounded-lg text-sm font-medium
-                        bg-emerald-500 hover:bg-emerald-600 text-white
-                        dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900
-                        transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={!sidebarRegex.trim()}
-                      onClick={handleAddSidebarPattern}
+                      onClick={() => chrome.runtime.openOptionsPage()}
+                      className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors"
                     >
-                      Add Pattern
+                      Upgrade to Pro in Settings →
                     </button>
-                    {customPatterns.length > 0 && (
-                      <p className="text-xs text-gray-500 dark:text-slate-400">
-                        {customPatterns.length} pattern{customPatterns.length !== 1 ? 's' : ''} — manage in Settings
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div
-                    className="flex items-start gap-3 cursor-pointer group"
-                    title="Activate Pro to unlock"
-                    onClick={() => setIsSettingsOpen(true)}
-                  >
-                    <div className="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center text-gray-400 dark:text-slate-500">
-                      <LockIcon />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-slate-400 group-hover:text-gray-900 dark:group-hover:text-slate-100 transition-colors">
-                        Custom Regex <span className="text-xs font-normal text-gray-400 dark:text-slate-500">(Pro)</span>
-                      </p>
-                      <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">
-                        Detect patterns specific to your workflow
-                      </p>
-                    </div>
                   </div>
                 )}
               </div>
@@ -1651,51 +1644,27 @@ export function Editor({ imageData }: Props) {
                 </div>
                 {isPremium ? (
                   <div className="space-y-3">
-                    {customPatterns.length > 0 && (
-                      <ul className="space-y-2">
+                    {customPatterns.length > 0 ? (
+                      <ul className="space-y-1">
                         {customPatterns.map((cp, i) => (
-                          <li key={i} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-gray-50 dark:bg-slate-700">
-                            <div className="min-w-0">
+                          <li key={i} title={cp.pattern} className="flex items-center gap-3 px-2.5 py-2 rounded-lg bg-gray-50 dark:bg-slate-700/60">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 font-semibold leading-none shrink-0">custom</span>
+                            <div className="min-w-0 flex-1">
                               <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">{cp.name}</p>
-                              <p className="text-xs text-gray-500 dark:text-slate-400 font-mono truncate">{cp.pattern}</p>
+                              <p className="text-xs text-gray-400 dark:text-slate-500 font-mono truncate">{cp.pattern}</p>
                             </div>
-                            <button
-                              type="button"
-                              className="shrink-0 text-xs text-red-400 hover:text-red-600 dark:hover:text-red-300 transition-colors"
-                              onClick={() => handleDeletePattern(i)}
-                            >
-                              Delete
-                            </button>
                           </li>
                         ))}
                       </ul>
-                    )}
-                    <input
-                      type="text"
-                      placeholder="Pattern name"
-                      title="A display name for this pattern, e.g. Employee ID"
-                      value={newPatternName}
-                      onChange={(e) => setNewPatternName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Regex pattern (e.g. EMP-[0-9]{6})"
-                      title="A valid JavaScript regular expression — matched text will be redacted"
-                      value={newPatternRegex}
-                      onChange={(e) => { setNewPatternRegex(e.target.value); setPatternError(null) }}
-                      className="w-full px-3 py-2 rounded-lg text-sm border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 font-mono placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                    {patternError && (
-                      <p className="text-xs text-red-500 dark:text-red-400">{patternError}</p>
+                    ) : (
+                      <p className="text-sm text-gray-500 dark:text-slate-400">No custom patterns saved yet.</p>
                     )}
                     <button
                       type="button"
-                      className="w-full px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-900 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={!newPatternName.trim() || !newPatternRegex.trim()}
-                      onClick={handleAddPattern}
+                      className="w-full px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-400 transition-colors"
+                      onClick={() => { setIsSettingsOpen(false); chrome.runtime.openOptionsPage() }}
                     >
-                      Add Pattern
+                      Add or edit patterns in Settings →
                     </button>
                   </div>
                 ) : (

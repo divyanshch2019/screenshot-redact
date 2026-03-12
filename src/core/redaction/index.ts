@@ -55,6 +55,10 @@ export function renderRedactions(
       ctx.fillStyle = '#111111'
       ctx.fillRect(box.x, box.y, box.width, box.height)
     }
+    // Thin outline so boxes are visible on dark backgrounds
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'
+    ctx.lineWidth = 1
+    ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.width - 1, box.height - 1)
   }
 }
 

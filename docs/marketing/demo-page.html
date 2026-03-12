@@ -9,9 +9,9 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #0f1117;
+      background: #1c2333;
       color: #e2e8f0;
-      font-size: 16px;
+      font-size: 18px;
       line-height: 1.6;
     }
 
@@ -22,7 +22,7 @@
     .sidebar {
       width: 220px;
       flex-shrink: 0;
-      background: #0a0c10;
+      background: #141d2b;
       border-right: 1px solid #1e2330;
       display: flex;
       flex-direction: column;
@@ -46,7 +46,7 @@
     .sidebar-logo-badge {
       margin-left: auto;
       font-size: 10px;
-      background: #1e2330;
+      background: #283347;
       color: #64748b;
       padding: 2px 6px;
       border-radius: 4px;
@@ -71,8 +71,8 @@
       cursor: pointer;
       font-size: 13px;
     }
-    .sidebar-item:hover { background: #1e2330; color: #e2e8f0; }
-    .sidebar-item.active { background: #1e2330; color: #e2e8f0; }
+    .sidebar-item:hover { background: #283347; color: #e2e8f0; }
+    .sidebar-item.active { background: #283347; color: #e2e8f0; }
     .sidebar-item.active .dot { background: #6366f1; }
     .dot {
       width: 6px; height: 6px;
@@ -89,7 +89,7 @@
       padding: 8px 10px; border-radius: 6px;
       cursor: pointer;
     }
-    .user-row:hover { background: #1e2330; }
+    .user-row:hover { background: #283347; }
     .avatar {
       width: 28px; height: 28px; border-radius: 50%;
       background: linear-gradient(135deg, #06b6d4, #3b82f6);
@@ -103,7 +103,7 @@
     .main {
       flex: 1;
       overflow-y: auto;
-      background: #0f1117;
+      background: #1c2333;
     }
 
     /* ── Topbar ─────────────────────────────────────────── */
@@ -143,7 +143,7 @@
 
     /* ── Section card ─────────────────────────────────────── */
     .card {
-      background: #141720;
+      background: #1e2840;
       border: 1px solid #1e2330;
       border-radius: 10px;
       margin-bottom: 20px;
@@ -158,7 +158,7 @@
       cursor: pointer;
       user-select: none;
     }
-    .card-header:hover { background: #181c27; }
+    .card-header:hover { background: #222c3c; }
     .card-header h2 {
       font-size: 13px; font-weight: 600; color: #e2e8f0;
       display: flex; align-items: center; gap: 8px;
@@ -166,7 +166,7 @@
     .card-tag {
       font-size: 10px; font-weight: 600;
       padding: 2px 7px; border-radius: 4px;
-      background: #1e2330; color: #64748b;
+      background: #283347; color: #64748b;
     }
     .card-chevron {
       color: #475569; font-size: 11px;
@@ -194,7 +194,7 @@
       vertical-align: middle;
     }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #181c27; }
+    tr:hover td { background: #222c3c; }
     .mono { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 13px; }
     .dim { color: #475569; }
     .pill {
@@ -205,7 +205,7 @@
     .pill-green { background: #0f2a1a; color: #4ade80; border: 1px solid #14532d; }
     .pill-yellow { background: #2a200a; color: #fbbf24; border: 1px solid #78350f; }
     .pill-red { background: #2a0a0a; color: #f87171; border: 1px solid #7f1d1d; }
-    .pill-blue { background: #0a1a2a; color: #60a5fa; border: 1px solid #1e3a5f; }
+    .pill-blue { background: #102036; color: #60a5fa; border: 1px solid #1e3a5f; }
     .pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
     /* ── KV rows ─────────────────────────────────────────── */
@@ -228,7 +228,7 @@
 
     /* ── Env vars block ─────────────────────────────────── */
     .env-block {
-      background: #0a0c10;
+      background: #141d2b;
       border: 1px solid #1e2330;
       border-radius: 8px;
       padding: 16px 20px;
@@ -257,7 +257,7 @@
     /* ── Scrollbar ─────────────────────────────────────── */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #1e2330; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb { background: #283347; border-radius: 3px; }
 
     /* ── Detection demo annotations ──────────────────────── */
     .detect-true {
@@ -284,7 +284,7 @@
     .legend-dot-true { background: rgba(74,222,128,0.3); border: 1px solid rgba(74,222,128,0.5); }
     .legend-dot-fp { background: rgba(248,113,113,0.15); border: 1px dashed rgba(248,113,113,0.5); }
     .jwt-block {
-      background: #0a0c10;
+      background: #141d2b;
       border: 1px solid #1e2330;
       border-radius: 8px;
       padding: 14px 18px;
@@ -366,6 +366,64 @@
       <div class="alert alert-yellow">
         <span class="alert-icon">⚠</span>
         <span>You are viewing <strong>production credentials</strong>. Treat all keys and tokens on this page as strictly confidential. Do not share screenshots without redacting sensitive values.</span>
+      </div>
+
+      <!-- ── Detection Accuracy Demo ────────────────────── -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Detection Accuracy Test <span class="card-tag">DEMO</span></h2><span class="card-chevron">▼</span>
+        </div>
+        <div class="card-body">
+
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-dot legend-dot-true"></div>
+              Detected — valid sensitive pattern
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot legend-dot-fp"></div>
+              Not detected — looks sensitive but fails validation rules
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>SSN</th>
+                <th>Phone</th>
+                <th>Credit Card</th>
+                <th>API Key</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="detect-true">482-55-7739</span></td>
+                <td><span class="detect-true">303-867-5309</span></td>
+                <td><span class="detect-true">4532 0151 1283 0564</span></td>
+                <td><span class="detect-true">sk_live_EXAMPLEEXAMPLEEXAMPLEEXAMPLE</span></td>
+              </tr>
+              <tr>
+                <td><span class="detect-fp">000-24-8801</span></td>
+                <td><span class="detect-fp">100-123-4567</span></td>
+                <td><span class="detect-fp">1234 5678 9012 3456</span></td>
+                <td><span class="detect-fp">sk_live_short123</span></td>
+              </tr>
+              <tr>
+                <td><span class="detect-fp">666-45-7231</span></td>
+                <td><span class="detect-fp">555-0102</span></td>
+                <td><span class="detect-fp">9876 5432 1098 7654</span></td>
+                <td><span class="detect-fp">tok_1234567890abcdef1234567890abcdef</span></td>
+              </tr>
+              <tr>
+                <td><span class="detect-fp">987-65-4321</span></td>
+                <td><span class="detect-fp">000-555-1234</span></td>
+                <td><span class="detect-fp">8800 0000 0000 0000</span></td>
+                <td><span class="detect-fp">api_key</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+        </div>
       </div>
 
       <!-- ── API Keys ─────────────────────────────────────── -->
@@ -656,64 +714,6 @@
               <div class="kv-value mono">api_stripeAcct1T8Oe33zptNNF99XzAbCdEfGhIj</div>
             </div>
           </div>
-        </div>
-      </div>
-
-      <!-- ── Detection Accuracy Demo ────────────────────── -->
-      <div class="card">
-        <div class="card-header">
-          <h2>Detection Accuracy Test <span class="card-tag">DEMO</span></h2><span class="card-chevron">▼</span>
-        </div>
-        <div class="card-body">
-
-          <div class="legend">
-            <div class="legend-item">
-              <div class="legend-dot legend-dot-true"></div>
-              Detected — valid sensitive pattern
-            </div>
-            <div class="legend-item">
-              <div class="legend-dot legend-dot-fp"></div>
-              Not detected — looks sensitive but fails validation rules
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>SSN</th>
-                <th>Phone</th>
-                <th>Credit Card</th>
-                <th>API Key</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><span class="detect-true">482-55-7739</span></td>
-                <td><span class="detect-true">303-867-5309</span></td>
-                <td><span class="detect-true">4532 0151 1283 0564</span></td>
-                <td><span class="detect-true">sk_live_EXAMPLEEXAMPLEEXAMPLEEXAMPLE</span></td>
-              </tr>
-              <tr>
-                <td><span class="detect-fp">000-24-8801</span></td>
-                <td><span class="detect-fp">100-123-4567</span></td>
-                <td><span class="detect-fp">1234 5678 9012 3456</span></td>
-                <td><span class="detect-fp">sk_live_short123</span></td>
-              </tr>
-              <tr>
-                <td><span class="detect-fp">666-45-7231</span></td>
-                <td><span class="detect-fp">555-0102</span></td>
-                <td><span class="detect-fp">9876 5432 1098 7654</span></td>
-                <td><span class="detect-fp">tok_1234567890abcdef1234567890abcdef</span></td>
-              </tr>
-              <tr>
-                <td><span class="detect-fp">987-65-4321</span></td>
-                <td><span class="detect-fp">000-555-1234</span></td>
-                <td><span class="detect-fp">8800 0000 0000 0000</span></td>
-                <td><span class="detect-fp">api_key</span></td>
-              </tr>
-            </tbody>
-          </table>
-
         </div>
       </div>
 
