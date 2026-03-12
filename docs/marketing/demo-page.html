@@ -247,6 +247,51 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #1e2330; border-radius: 3px; }
+
+    /* ── Detection demo annotations ──────────────────────── */
+    .detect-true {
+      display: inline-block;
+      border: 1px solid rgba(74,222,128,0.4);
+      background: rgba(74,222,128,0.06);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'SF Mono','Fira Code',monospace;
+      font-size: 13px;
+    }
+    .detect-fp {
+      display: inline-block;
+      border: 1px dashed rgba(248,113,113,0.5);
+      background: rgba(248,113,113,0.06);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'SF Mono','Fira Code',monospace;
+      font-size: 13px;
+    }
+    .legend { display: flex; gap: 20px; margin-bottom: 16px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #64748b; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+    .legend-dot-true { background: rgba(74,222,128,0.3); border: 1px solid rgba(74,222,128,0.5); }
+    .legend-dot-fp { background: rgba(248,113,113,0.15); border: 1px dashed rgba(248,113,113,0.5); }
+    .jwt-block {
+      background: #0a0c10;
+      border: 1px solid #1e2330;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-family: 'SF Mono','Fira Code',monospace;
+      font-size: 11px;
+      line-height: 2;
+      color: #86efac;
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+    .jwt-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 4px;
+    }
   </style>
 </head>
 <body>
@@ -339,7 +384,7 @@
               </tr>
               <tr>
                 <td>Production — Client</td>
-                <td class="mono">pk_live9zYxWvUtSrQpOnMlKjIhGfEdCbA7654</td>
+                <td class="mono">pk_live_9zYxWvUtSrQpOnMlKjIhGfEdCbA7654</td>
                 <td class="dim">12 Jan 2025</td>
                 <td>4 hr ago</td>
                 <td><span class="pill pill-green"><span class="pill-dot"></span>Active</span></td>
@@ -513,7 +558,7 @@
             <br>
             <span class="env-comment"># AWS</span><br>
             <span class="env-key">AWS_ACCESS_KEY_ID</span>=<span class="env-val">AKIAIOSFODNN7EXAMPLE</span><br>
-            <span class="env-key">AWS_SECRET_ACCESS_KEY</span>=<span class="env-val">wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY</span><br>
+            <span class="env-key">AWS_SECRET_ACCESS_KEY</span>=<span class="env-val">api_wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY12</span><br>
             <br>
             <span class="env-comment"># Resend</span><br>
             <span class="env-key">RESEND_API_KEY</span>=<span class="env-val">re_5RinxwQFm9Ga7wd8HwWdD3A_e1hKCTtBnJpLqRsVuXy</span><br>
@@ -544,21 +589,21 @@
             <tbody>
               <tr>
                 <td>michael.liu@acmecorp.io</td>
-                <td class="mono" style="max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMDFIWjhORzVGMlQ3UVI5WEtCUDNNVldEQyIsImVtYWlsIjoibWljaGFlbC5saXVAYWNtZWNvcnAuaW8iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3NDIwMDAwMDAsImV4cCI6MTc0MjA4NjQwMH0.mK3nP8qL5rT2wX9vB6yH1jN4cF7eA0sDzQ</td>
+                <td class="mono" style="max-width:480px; word-break:break-all; font-size:11px;">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMDFIWjhORzVGMlQ3UVI5WEtCUDNNVldEQyIsImVtYWlsIjoibWljaGFlbC5saXVAYWNtZWNvcnAuaW8iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3NDIwMDAwMDAsImV4cCI6MTc0MjA4NjQwMH0.mK3nP8qL5rT2wX9vB6yH1jN4cF7eA0sDzQ</td>
                 <td class="mono dim">198.51.100.24</td>
                 <td class="dim">Chrome / macOS</td>
                 <td class="dim">2 min ago</td>
               </tr>
               <tr>
                 <td>sarah.rahman@acmecorp.io</td>
-                <td class="mono" style="max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMDFIWjhORzVGMlQ3UVI5WEtCUDNNVldEQyIsImVtYWlsIjoic2FyYWgucmFobWFuQGFjbWVjb3JwLmlvIiwicm9sZSI6ImVuZ2luZWVyIiwiaWF0IjoxNzQyMDAwMDAwfQ.pQ9rS8tU7vW6xY5zA4bC</td>
+                <td class="mono" style="max-width:480px; word-break:break-all; font-size:11px;">eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMDFIWjhORzVGMlQ3UVI5WEtCUDNNVldEQyIsImVtYWlsIjoic2FyYWgucmFobWFuQGFjbWVjb3JwLmlvIiwicm9sZSI6ImVuZ2luZWVyIiwiaWF0IjoxNzQyMDAwMDAwfQ.pQ9rS8tU7vW6xY5zA4bC</td>
                 <td class="mono dim">203.0.113.87</td>
                 <td class="dim">Firefox / Windows</td>
                 <td class="dim">1 hr ago</td>
               </tr>
               <tr>
                 <td>j.park@acmecorp.io</td>
-                <td class="mono" style="max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">eyJhbGciOiJIUzM4NCIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMDFIWjhORzVGMlQ3UVI5WEtCUDNNVldERSIsImVtYWlsIjoiai5wYXJrQGFjbWVjb3JwLmlvIiwiaWF0IjoxNzQyMDAwMDAwfQ.nL2mK1jI0hH9gG8fF</td>
+                <td class="mono" style="max-width:480px; word-break:break-all; font-size:11px;">eyJhbGciOiJIUzM4NCIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMDFIWjhORzVGMlQ3UVI5WEtCUDNNVldERSIsImVtYWlsIjoiai5wYXJrQGFjbWVjb3JwLmlvIiwiaWF0IjoxNzQyMDAwMDAwfQ.nL2mK1jI0hH9gG8fF</td>
                 <td class="mono dim">192.0.2.143</td>
                 <td class="dim">Safari / macOS</td>
                 <td class="dim">3 hr ago</td>
@@ -597,9 +642,111 @@
             </div>
             <div class="kv-row">
               <div class="kv-label">Stripe Account</div>
-              <div class="kv-value mono">acct_1T8Oe33zptNNF99X</div>
+              <div class="kv-value mono">api_stripeAcct1T8Oe33zptNNF99XzAbCdEfGhIj</div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- ── Detection Accuracy Demo ────────────────────── -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Detection Accuracy Test <span class="card-tag">DEMO</span></h2>
+        </div>
+        <div class="card-body">
+
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-dot legend-dot-true"></div>
+              Will be detected — real sensitive pattern
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot legend-dot-fp"></div>
+              Will NOT be detected — looks sensitive but fails validation
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Value</th>
+                <th>Why it passes / fails</th>
+              </tr>
+            </thead>
+            <tbody>
+
+              <tr>
+                <td>SSN — valid</td>
+                <td><span class="detect-true">482-55-7739</span></td>
+                <td class="dim">Passes all exclusion checks</td>
+              </tr>
+              <tr>
+                <td>SSN — invalid (area 000)</td>
+                <td><span class="detect-fp">000-24-8801</span></td>
+                <td class="dim">Area 000 is never issued — excluded by SSN rules</td>
+              </tr>
+              <tr>
+                <td>SSN — invalid (area 666)</td>
+                <td><span class="detect-fp">666-45-7231</span></td>
+                <td class="dim">Area 666 is never issued — excluded by SSN rules</td>
+              </tr>
+              <tr>
+                <td>SSN — invalid (area 9xx)</td>
+                <td><span class="detect-fp">987-65-4321</span></td>
+                <td class="dim">Areas 900–999 are reserved — not a real SSN</td>
+              </tr>
+
+              <tr>
+                <td>Credit card — valid Visa</td>
+                <td><span class="detect-true">4532 0151 1283 0564</span></td>
+                <td class="dim">Starts with 4 — Visa BIN</td>
+              </tr>
+              <tr>
+                <td>Credit card — invalid prefix</td>
+                <td><span class="detect-fp">1234 5678 9012 3456</span></td>
+                <td class="dim">Prefix 1 matches no card network (Visa=4, MC=5, Amex=34/37, Discover=6)</td>
+              </tr>
+              <tr>
+                <td>Credit card — invalid prefix</td>
+                <td><span class="detect-fp">9876 5432 1098 7654</span></td>
+                <td class="dim">Prefix 9 matches no card network</td>
+              </tr>
+
+              <tr>
+                <td>Phone — valid US</td>
+                <td><span class="detect-true">303-867-5309</span></td>
+                <td class="dim">Valid NANP area code — matches phone pattern</td>
+              </tr>
+              <tr>
+                <td>Phone — invalid area code</td>
+                <td><span class="detect-fp">100-123-4567</span></td>
+                <td class="dim">NANP area codes must start with 2–9, not 1</td>
+              </tr>
+              <tr>
+                <td>Phone — too short</td>
+                <td><span class="detect-fp">555-0102</span></td>
+                <td class="dim">Only 7 digits — missing area code, pattern requires 10 digits</td>
+              </tr>
+
+              <tr>
+                <td>API key — valid</td>
+                <td><span class="detect-true">sk_live_EXAMPLEEXAMPLEEXAMPLEEXAMPLE</span></td>
+                <td class="dim">Matches sk_live_ prefix + 24+ alphanumeric chars</td>
+              </tr>
+              <tr>
+                <td>API key — too short</td>
+                <td><span class="detect-fp">sk_live_short123</span></td>
+                <td class="dim">Only 8 chars after prefix — minimum is 16</td>
+              </tr>
+              <tr>
+                <td>API key — unknown prefix</td>
+                <td><span class="detect-fp">tok_1234567890abcdef1234567890abcdef</span></td>
+                <td class="dim">Prefix tok_ is not in recognised list (sk/pk/rk/api/re/whsec/AKIA/ghp)</td>
+              </tr>
+
+            </tbody>
+          </table>
         </div>
       </div>
 

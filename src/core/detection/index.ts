@@ -50,10 +50,10 @@ const PATTERNS: Partial<Record<DetectionType, RegExp[]>> = {
     // GitHub tokens: ghp_, ghs_, gho_, github_pat_
     /\b(?:ghp|ghs|gho|ghu)_[A-Za-z0-9]{36,}\b/,
     /\bgithub_pat_[A-Za-z0-9_]{82}\b/,
-    // Resend / generic service tokens: re_XXXXX
-    /\bre_[A-Za-z0-9]{32,}\b/,
+    // Resend / generic service tokens: re_XXXXX (allow underscores in token body)
+    /\bre_[A-Za-z0-9_]{32,}\b/,
     // Webhook secrets: whsec_XXXXX
-    /\bwhsec_[A-Za-z0-9]{32,}\b/,
+    /\bwhsec_[A-Za-z0-9_]{32,}\b/,
     // Bearer tokens in Authorization headers
     /\bBearer\s+[A-Za-z0-9\-._~+/]+=*\b/i,
   ],
