@@ -1,7 +1,7 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { Shield, Cpu, Zap, Check, Code, Headphones, Briefcase, Camera } from 'lucide-react'
 import AnimateIn from '../components/AnimateIn'
-import Button from '../components/Button'
 import Card from '../components/Card'
 import Container from '../components/Container'
 import FeatureCard from '../components/FeatureCard'
@@ -142,38 +142,24 @@ export default function Home() {
               </AnimateIn>
             </div>
 
-            {/* Floating editor mockup */}
+            {/* Demo GIF */}
             <div className="hidden lg:flex items-center justify-center">
               <AnimateIn delay={200} fade>
-                <div className="animate-float w-full max-w-sm bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-2xl overflow-hidden">
-                  <div className="flex items-center gap-2 px-4 py-3 bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
+                <div className="animate-float w-full rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-2xl overflow-hidden">
+                  <div className="flex items-center gap-2 px-4 py-3 bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 shrink-0">
                     <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
                     <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                     <span className="text-xs text-zinc-400 ml-2 font-medium">PixelCloak</span>
                   </div>
-                  <div className="p-5 space-y-3 bg-zinc-50 dark:bg-zinc-950">
-                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-2/3" />
-                    <div className="flex items-center gap-2">
-                      <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-20 shrink-0" />
-                      <div className="h-4 bg-zinc-900 dark:bg-zinc-100 rounded w-36" />
-                    </div>
-                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-5/6" />
-                    <div className="flex items-center gap-2">
-                      <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-16 shrink-0" />
-                      <div className="h-4 bg-zinc-900 dark:bg-zinc-100 rounded w-44" />
-                    </div>
-                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-3/5" />
-                    <div className="flex items-center gap-2">
-                      <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-24 shrink-0" />
-                      <div className="h-4 bg-emerald-100 dark:bg-emerald-900/40 border border-emerald-400 dark:border-emerald-600 rounded w-32" />
-                    </div>
-                    <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full w-4/5" />
-                  </div>
-                  <div className="px-5 py-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-white dark:bg-zinc-900">
-                    <span className="text-xs text-zinc-400 dark:text-zinc-500">3 items redacted</span>
-                    <span className="text-xs font-semibold text-white bg-emerald-500 px-3 py-1 rounded-lg">Export PNG</span>
-                  </div>
+                  <Image
+                    src="/demo.gif"
+                    alt="PixelCloak redacting sensitive information from a screenshot"
+                    width={640}
+                    height={400}
+                    className="w-full h-auto"
+                    unoptimized
+                  />
                 </div>
               </AnimateIn>
             </div>

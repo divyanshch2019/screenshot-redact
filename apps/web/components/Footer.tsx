@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import Container from './Container'
 
@@ -9,9 +8,9 @@ export default function Footer() {
         <div className="py-12 grid grid-cols-2 sm:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">
-            <Link href="/" className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100 mb-3">
-              <Image src="/icons/icon-48.png" alt="PixelCloak" width={24} height={24} className="rounded-md" />
-              PixelCloak
+            <Link href="/" className="flex items-center h-12 w-[130px] mb-3">
+              <img src="/images/logo_light.png" alt="PixelCloak" className="h-full w-auto dark:hidden" />
+              <img src="/images/logo_dark.png" alt="PixelCloak" className="h-full w-auto hidden dark:block" />
             </Link>
             <p className="text-xs text-zinc-500 dark:text-zinc-500 leading-relaxed">
               Privacy-first screenshot redaction. All processing happens locally — nothing leaves your device.

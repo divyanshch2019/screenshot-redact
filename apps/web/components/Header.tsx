@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useEffect, useState } from 'react'
@@ -55,12 +54,9 @@ export default function Header() {
       <Container>
         <div className="flex items-center justify-between h-14">
           {/* Logo */}
-          <Link
-            href="/"
-            className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100 shrink-0"
-          >
-            <Image src="/icons/icon-48.png" alt="PixelCloak" width={24} height={24} className="rounded-md" />
-            PixelCloak
+          <Link href="/" className="shrink-0 flex items-center h-12 w-[130px]">
+            <img src="/images/logo_light.png" alt="PixelCloak" className="h-full w-auto dark:hidden" />
+            <img src="/images/logo_dark.png" alt="PixelCloak" className="h-full w-auto hidden dark:block" />
           </Link>
 
           {/* Center nav */}

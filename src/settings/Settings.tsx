@@ -225,7 +225,10 @@ export function Settings() {
 
         {/* ── Header ──────────────────────────────────────────── */}
         <header className="flex items-center justify-between mb-6">
-          <h1 className="text-xl font-bold tracking-tight">Settings</h1>
+          <div className="flex items-center gap-2.5">
+            <img src="../../icons/icon-48.png" className="w-7 h-7" alt="PixelCloak" />
+            <h1 className="text-xl font-bold tracking-tight">Settings</h1>
+          </div>
           <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold
             ${isPremium
               ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'

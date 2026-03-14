@@ -1,5 +1,4 @@
 import { Mail } from 'lucide-react'
-import Image from 'next/image'
 import { useRouter } from 'next/router'
 import { useState } from 'react'
 import Button from '../components/Button'
@@ -57,9 +56,9 @@ export default function Login() {
           {/* Card width: 1000 / φ² ≈ 382px */}
           <Card className="w-full max-w-[382px]">
             <div className="mb-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Image src="/icons/icon-48.png" alt="PixelCloak" width={28} height={28} className="rounded-lg" />
-                <span className="font-semibold text-zinc-900 dark:text-zinc-100">PixelCloak</span>
+              <div className="mb-4">
+                <img src="/images/logo_light.png" alt="PixelCloak" className="h-12 w-auto dark:hidden" />
+                <img src="/images/logo_dark.png" alt="PixelCloak" className="h-12 w-auto hidden dark:block" />
               </div>
               <h1 className="text-xl font-semibold mb-1">Sign in to PixelCloak</h1>
               <p className="text-sm text-zinc-500 dark:text-zinc-400">

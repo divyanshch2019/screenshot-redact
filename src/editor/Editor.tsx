@@ -981,9 +981,7 @@ export function Editor({ imageData }: Props) {
       <header className="flex items-center justify-between bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4">
         {/* Left: Logo + plan badge */}
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500 dark:bg-emerald-400 flex items-center justify-center text-white dark:text-slate-900">
-            <ShieldIcon />
-          </div>
+          <img src="../../icons/icon-48.png" className="w-8 h-8" alt="PixelCloak" />
           <span className="text-lg font-semibold text-gray-900 dark:text-slate-100">PixelCloak</span>
           <span
             title={isPremium ? 'Pro plan — unlimited exports and advanced detection' : 'Free plan — 3 exports/day. Activate a license to unlock Pro.'}
