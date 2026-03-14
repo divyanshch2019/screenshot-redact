@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:dev": "tsc -b && vite build --mode development",
     "preview": "vite preview",
     "dev:web": "cd apps/web && npm run dev",
     "build:web": "cd apps/web && npm run build"

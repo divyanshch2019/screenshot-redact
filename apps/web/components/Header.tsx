@@ -54,10 +54,17 @@ export default function Header() {
       <Container>
         <div className="flex items-center justify-between h-14">
           {/* Logo */}
-          <Link href="/" className="shrink-0 flex items-center h-12 w-[130px]">
-            <img src="/images/logo_light.png" alt="PixelCloak" className="h-full w-auto dark:hidden" />
-            <img src="/images/logo_dark.png" alt="PixelCloak" className="h-full w-auto hidden dark:block" />
-          </Link>
+          <div className="shrink-0 flex items-center gap-2">
+            <Link href="/" className="flex items-center h-12 w-[130px]">
+              <img src="/images/logo_light.png" alt="PixelCloak" className="h-full w-auto dark:hidden" />
+              <img src="/images/logo_dark.png" alt="PixelCloak" className="h-full w-auto hidden dark:block" />
+            </Link>
+            {process.env.NEXT_PUBLIC_APP_ENV !== 'production' && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-amber-950 tracking-wide uppercase select-none">
+                DEV
+              </span>
+            )}
+          </div>
 
           {/* Center nav */}
           <nav className="hidden md:flex items-center gap-6 text-sm text-zinc-500 dark:text-zinc-400">

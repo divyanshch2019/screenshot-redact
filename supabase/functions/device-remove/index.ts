@@ -53,26 +53,30 @@ Deno.serve(async (req: Request) => {
 
   try {
     // Verify the device belongs to a license owned by this user
-    const { data: device } = await admin
+    const { data: device, error: deviceError } = await admin
       .from('license_devices')
       .select('id, license_id, licenses!inner(user_id)')
       .eq('id', deviceId)
       .eq('status', 'active')
       .single()
 
-    if (!device) {
-      return json({ error: 'NOT_FOUND' }, 404)
+    if (deviceError) {
+      if (deviceError.code === 'PGRST116') return json({ error: 'NOT_FOUND' }, 404)
+      return json({ error: 'INTERNAL_ERROR' }, 500)
     }
+    if (!device) return json({ error: 'NOT_FOUND' }, 404)
 
     const license = device.licenses as { user_id: string }
     if (license.user_id !== user.id) {
       return json({ error: 'FORBIDDEN' }, 403)
     }
 
-    await admin
+    const { error: updateError } = await admin
       .from('license_devices')
       .update({ status: 'revoked' })
       .eq('id', deviceId)
+
+    if (updateError) return json({ error: 'INTERNAL_ERROR' }, 500)
 
     return json({ ok: true }, 200)
 

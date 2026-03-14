@@ -64,7 +64,11 @@ Deno.serve(async (req: Request) => {
       .limit(1)
       .maybeSingle()
 
-    if (licenseError || !license) {
+    if (licenseError) {
+      console.error('[account-license] license lookup error:', licenseError)
+      return json({ error: 'INTERNAL_ERROR' }, 500)
+    }
+    if (!license) {
       return json({ error: 'No license found' }, 404)
     }
 
@@ -81,12 +85,17 @@ Deno.serve(async (req: Request) => {
     }
 
     // Fetch active devices for this license
-    const { data: devices } = await admin
+    const { data: devices, error: devicesError } = await admin
       .from('license_devices')
       .select('id, device_name, device_id_last4, last_seen')
       .eq('license_id', license.id)
       .eq('status', 'active')
       .order('last_seen', { ascending: false })
+
+    if (devicesError) {
+      console.error('[account-license] devices lookup error:', devicesError)
+      return json({ error: 'INTERNAL_ERROR' }, 500)
+    }
 
     const deviceList = (devices ?? []).map((d: { id: string; device_name: string | null; device_id_last4: string | null; last_seen: string }) => ({
       id: d.id,

@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // Step 7: Insert new device record
-    await supabase.from('license_devices').insert({
+    const { error: insertError } = await supabase.from('license_devices').insert({
       license_id: license.id,
       device_id_hash: deviceIdHash,
       device_id_last4: deviceId.trim().slice(-4),
@@ -133,6 +133,11 @@ Deno.serve(async (req: Request) => {
       activation_token_issued_at: now,
       status: 'active',
     })
+
+    if (insertError) {
+      console.error('[license-activate] insert failed:', insertError)
+      return json({ error: 'INTERNAL_ERROR' }, 500)
+    }
 
     return json({
       activationToken: token,

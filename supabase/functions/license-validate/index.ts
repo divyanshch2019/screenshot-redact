@@ -69,9 +69,13 @@ Deno.serve(async (req: Request) => {
       .eq('status', 'active')
       .single()
 
-    if (deviceError || !device) {
-      return json({ valid: false, error: 'LICENSE_INVALID' }, 200)
+    // PGRST116 = no rows matched .single() — the device/token pair doesn't exist
+    if (deviceError) {
+      if (deviceError.code === 'PGRST116') return json({ valid: false, error: 'LICENSE_INVALID' }, 200)
+      console.error('[license-validate] device lookup error:', deviceError)
+      return json({ valid: false, error: 'INTERNAL_ERROR' }, 500)
     }
+    if (!device) return json({ valid: false, error: 'LICENSE_INVALID' }, 200)
 
     // Step 3: Verify the linked license is still active
     const { data: license, error: licenseError } = await supabase
@@ -80,9 +84,12 @@ Deno.serve(async (req: Request) => {
       .eq('id', device.license_id)
       .single()
 
-    if (licenseError || !license) {
-      return json({ valid: false, error: 'LICENSE_INVALID' }, 200)
+    if (licenseError) {
+      if (licenseError.code === 'PGRST116') return json({ valid: false, error: 'LICENSE_INVALID' }, 200)
+      console.error('[license-validate] license lookup error:', licenseError)
+      return json({ valid: false, error: 'INTERNAL_ERROR' }, 500)
     }
+    if (!license) return json({ valid: false, error: 'LICENSE_INVALID' }, 200)
 
     if (license.status === 'revoked') return json({ valid: false, error: 'LICENSE_REVOKED' }, 200)
     if (license.status === 'expired') return json({ valid: false, error: 'LICENSE_EXPIRED' }, 200)
@@ -96,7 +103,8 @@ Deno.serve(async (req: Request) => {
 
     return json({ valid: true, plan: license.plan }, 200)
 
-  } catch {
+  } catch (err) {
+    console.error('[license-validate] unhandled exception:', err)
     return json({ valid: false, error: 'INTERNAL_ERROR' }, 500)
   }
 })

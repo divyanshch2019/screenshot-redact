@@ -5,7 +5,7 @@ import { addRedaction, clearRedactions, updateRedaction, removeRedaction, export
 import { detectSensitiveBlocks, DEFAULT_DETECTION_ENABLED } from '../core/detection'
 import type { DetectionType, DetectionEnabled, DOMTextBlock } from '../core/detection'
 import { canExport, recordExport } from '../core/usageLimiter'
-import { activateLicense, verifyLicenseNow } from '../core/premiumGate'
+import { activateLicense } from '../core/premiumGate'
 import { domBlocksPromise } from './index'
 
 type Props = {
@@ -430,7 +430,6 @@ export function Editor({ imageData }: Props) {
   const [activationLoading, setActivationLoading] = useState(false)
   const [activationError, setActivationError] = useState<string | null>(null)
   const [activationSuccess, setActivationSuccess] = useState(false)
-  const [licenseRevoked, setLicenseRevoked] = useState(false)
   const [editorAppVersion] = useState(() => chrome.runtime.getManifest().version)
 
   const mode = useUIState((s) => s.mode)
@@ -561,30 +560,8 @@ export function Editor({ imageData }: Props) {
           if (cmd?.shortcut) setCaptureShortcut(cmd.shortcut)
         })
 
-        // If cached as premium, verify with server immediately — no throttle
-        if (data['isPremium'] === true) {
-          verifyLicenseNow().then((result) => {
-            if (!result.isPremium) {
-              setIsPremium(false)
-              setLicenseRevoked(true)
-              setIsSettingsOpen(true)
-              // Lock premium detection types in state and storage
-              const premiumTypes: (keyof DetectionEnabled)[] = ['ssn', 'api_key', 'jwt']
-              setDetectionEnabled((prev) => {
-                const updated = { ...prev, ...Object.fromEntries(premiumTypes.map((k) => [k, false])) } as DetectionEnabled
-                chrome.storage.local.set({ detectionEnabled: updated })
-                return updated
-              })
-              // Load usage info so the free tier counter shows correctly in the sidebar
-              chrome.storage.local.get(['usageCount', 'lastUsageDate', 'dailyLimit']).then((usage) => {
-                const today = new Date().toISOString().slice(0, 10)
-                const count = usage['lastUsageDate'] === today ? (typeof usage['usageCount'] === 'number' ? usage['usageCount'] : 0) : 0
-                const limit = typeof usage['dailyLimit'] === 'number' ? usage['dailyLimit'] : 5
-                setUsageInfo({ count, limit })
-              })
-            }
-          })
-        }
+        // Premium state is verified by the background service worker on Chrome startup.
+        // Trusting the cached value here avoids false revocations from transient API errors.
       })
   }, [])
 
@@ -947,7 +924,6 @@ export function Editor({ imageData }: Props) {
       setActivationKey('')
       setIsLicenseFormOpen(false)
       setIsActivateFormOpen(false)
-      setLicenseRevoked(false)
       setIsPremium(true)
       setUsageInfo(null)
       // Enable all premium detection types immediately without requiring restart
@@ -1703,9 +1679,6 @@ export function Editor({ imageData }: Props) {
               {/* License */}
               <div>
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide mb-3">License</h3>
-                {licenseRevoked && (
-                  <p className="text-sm text-amber-600 dark:text-amber-400 mb-3">Your Pro license has left the chat 👋 — pop in a new key below to bring it back.</p>
-                )}
                 {activationSuccess && (
                   <p className="text-sm text-emerald-600 dark:text-emerald-400 mb-3">License activated successfully!</p>
                 )}

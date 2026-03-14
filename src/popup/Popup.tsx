@@ -37,28 +37,42 @@ export function Popup() {
   const [shortcut, setShortcut] = useState<string | null>(null)
 
   useEffect(() => {
-    chrome.storage.local
-      .get(['isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit'])
-      .then((data) => {
-        if (data['isPremium'] === true) {
-          setUsage({ kind: 'premium' })
-        } else {
-          const today = new Date().toISOString().slice(0, 10)
-          const count =
-            data['lastUsageDate'] === today
-              ? typeof data['usageCount'] === 'number'
-                ? data['usageCount']
+    function loadUsage() {
+      chrome.storage.local
+        .get(['isPremium', 'usageCount', 'lastUsageDate', 'dailyLimit'])
+        .then((data) => {
+          if (data['isPremium'] === true) {
+            setUsage({ kind: 'premium' })
+          } else {
+            const today = new Date().toISOString().slice(0, 10)
+            const count =
+              data['lastUsageDate'] === today
+                ? typeof data['usageCount'] === 'number'
+                  ? data['usageCount']
+                  : 0
                 : 0
-              : 0
-          const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 5
-          setUsage({ kind: 'free', count, limit })
-        }
-      })
+            const limit = typeof data['dailyLimit'] === 'number' ? data['dailyLimit'] : 5
+            setUsage({ kind: 'free', count, limit })
+          }
+        })
+    }
 
+    loadUsage()
+
+    function handleStorageChange(changes: Record<string, chrome.storage.StorageChange>, area: string) {
+      if (area !== 'local') return
+      if ('isPremium' in changes || 'usageCount' in changes || 'lastUsageDate' in changes) {
+        loadUsage()
+      }
+    }
+
+    chrome.storage.onChanged.addListener(handleStorageChange)
     chrome.commands.getAll().then((commands) => {
       const cmd = commands.find((c) => c.name === 'pixelcloak-shortcut')
       setShortcut(cmd?.shortcut ?? null)
     })
+
+    return () => chrome.storage.onChanged.removeListener(handleStorageChange)
   }, [])
 
   return (

@@ -93,6 +93,17 @@ export async function verifyLicenseNow(): Promise<{ isPremium: boolean }> {
 
   const deviceId = await ensureDeviceId()
 
+  // Returns cached state, respecting the grace period.
+  // Used for network failures and non-2xx server errors.
+  const fallback = (): { isPremium: boolean } => {
+    const withinGrace = Date.now() - (data.lastLicenseVerification ?? 0) < GRACE_PERIOD_MS
+    if (!withinGrace) {
+      void chrome.storage.local.set({ isPremium: false })
+      return { isPremium: false }
+    }
+    return { isPremium: data.isPremium ?? false }
+  }
+
   let res: Response
   try {
     res = await fetch(`${API_URL}/functions/v1/license-validate`, {
@@ -101,15 +112,11 @@ export async function verifyLicenseNow(): Promise<{ isPremium: boolean }> {
       body: JSON.stringify({ activationToken: data.activationToken, deviceId }),
     })
   } catch {
-    // Network failure — honour grace period, return cached value
-    const lastVerified = data.lastLicenseVerification ?? 0
-    const withinGrace = Date.now() - lastVerified < GRACE_PERIOD_MS
-    if (!withinGrace) {
-      await chrome.storage.local.set({ isPremium: false })
-      return { isPremium: false }
-    }
-    return { isPremium: data.isPremium ?? false }
+    return fallback()
   }
+
+  // Non-2xx (server error, rate limit) — treat as transient, not explicit revocation
+  if (!res.ok) return fallback()
 
   let body: ValidateResponse
   try {
@@ -121,11 +128,13 @@ export async function verifyLicenseNow(): Promise<{ isPremium: boolean }> {
   if (body.valid) {
     await chrome.storage.local.set({ isPremium: true, lastLicenseVerification: Date.now() })
     return { isPremium: true }
-  } else {
+  } else if (body.valid === false) {
     // Explicit server rejection — revoke locally
     await chrome.storage.local.set({ isPremium: false, activationToken: '' })
     return { isPremium: false }
   }
+  // Unexpected response shape — treat as transient
+  return { isPremium: data.isPremium ?? false }
 }
 
 /**
