@@ -41,7 +41,7 @@ export default function Terms() {
 
             <Section title="The Service">
               <p>
-                PixelCloak is a Chrome extension that captures browser screenshots, detects
+                PixelCloak is a browser extension for Chrome and Edge that captures browser screenshots, detects
                 sensitive information using on-device processing, and allows you to redact that
                 information before sharing. All image processing happens locally — no screenshot
                 data is transmitted to our servers.
@@ -65,9 +65,8 @@ export default function Terms() {
                 </li>
                 <li>
                   <strong className="text-zinc-800 dark:text-zinc-200">Device limit:</strong>{' '}
-                  You may activate your license on up to 3 devices simultaneously. Activating on
-                  a 4th device automatically deactivates the oldest device — no action is required
-                  from you.
+                  You may activate your license on up to 3 devices simultaneously. To activate on
+                  a new device, remove an existing device from your account page first.
                 </li>
                 <li>
                   <strong className="text-zinc-800 dark:text-zinc-200">Personal use:</strong>{' '}

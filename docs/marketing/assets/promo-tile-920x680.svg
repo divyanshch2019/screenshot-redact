@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="920" height="680" viewBox="0 0 920 680">
+  <defs>
+    <linearGradient id="shieldFill2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e2d4a"/>
+      <stop offset="100%" stop-color="#131c30"/>
+    </linearGradient>
+    <linearGradient id="strokeGrad2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="bgGrad2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <!-- Clip for the GIF so it doesn't overflow the frame -->
+    <clipPath id="gifClip">
+      <rect x="60" y="275" width="800" height="372"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="920" height="680" fill="url(#bgGrad2)"/>
+
+  <!-- Dot grid -->
+  <pattern id="dots2" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="1" cy="1" r="1" fill="#ffffff" opacity="0.035"/>
+  </pattern>
+  <rect width="920" height="680" fill="url(#dots2)"/>
+
+  <!-- Top accent bar -->
+  <rect x="0" y="0" width="920" height="4" fill="url(#strokeGrad2)"/>
+
+  <!-- === HEADER: Icon + Name (side by side, centered) === -->
+  <!-- Icon 80×80, left edge x=323 so icon+gap+text is centered -->
+  <g transform="translate(313, 22) scale(0.625)">
+    <rect width="128" height="128" rx="22" fill="#1a2035"/>
+    <path d="M64,16 L102,29 Q106,31 106,35 L106,67 Q106,92 64,108 Q22,92 22,67 L22,35 Q22,31 26,29 Z"
+          fill="url(#shieldFill2)" stroke="url(#strokeGrad2)" stroke-width="3.5" stroke-linejoin="round"/>
+    <line x1="64" y1="16" x2="64" y2="108" stroke="#0d1422" stroke-width="2" opacity="0.5"/>
+    <rect x="26" y="59" width="76" height="11" rx="2.5" fill="#9ca3af" opacity="0.6"/>
+    <rect x="47" y="53" width="34" height="23" rx="3.5" fill="#10b981"/>
+  </g>
+  <!-- Name right of icon: icon ends at x=393+14=407 -->
+  <text x="407" y="73" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="bold" fill="#f4f4f5" letter-spacing="-0.8">PixelCloak</text>
+
+  <!-- Tagline -->
+  <text x="460" y="136" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="bold" fill="#f4f4f5" letter-spacing="-0.6" text-anchor="middle">Redact sensitive info before sharing</text>
+
+  <!-- Feature pills -->
+  <rect x="268" y="158" width="100" height="26" rx="13" fill="#10b981" opacity="0.15"/>
+  <text x="318" y="175" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#10b981" text-anchor="middle" font-weight="bold">Local OCR</text>
+
+  <rect x="380" y="158" width="110" height="26" rx="13" fill="#10b981" opacity="0.15"/>
+  <text x="435" y="175" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#10b981" text-anchor="middle" font-weight="bold">No uploads</text>
+
+  <rect x="502" y="158" width="140" height="26" rx="13" fill="#10b981" opacity="0.15"/>
+  <text x="572" y="175" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#10b981" text-anchor="middle" font-weight="bold">One-time license</text>
+
+  <!-- === BROWSER FRAME === -->
+  <rect x="60" y="208" width="800" height="452" rx="12" fill="#0f172a"/>
+  <rect x="60" y="208" width="800" height="452" rx="12" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Window chrome bar -->
+  <rect x="60" y="208" width="800" height="40" rx="12" fill="#1e293b"/>
+  <rect x="60" y="232" width="800" height="16" fill="#1e293b"/>
+  <!-- Traffic lights -->
+  <circle cx="92" cy="228" r="5.5" fill="#ef4444" opacity="0.85"/>
+  <circle cx="112" cy="228" r="5.5" fill="#f59e0b" opacity="0.85"/>
+  <circle cx="132" cy="228" r="5.5" fill="#22c55e" opacity="0.85"/>
+  <!-- URL bar -->
+  <rect x="210" y="219" width="500" height="18" rx="9" fill="#0f172a" opacity="0.9"/>
+  <text x="460" y="232" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#475569" text-anchor="middle">pixelcloak.app — PixelCloak Extension</text>
+
+  <!-- GIF embedded, clipped to content area -->
+  <image xlink:href="file:///tmp/demo-frame.png"
+         href="file:///tmp/demo-frame.png"
+         x="60" y="248" width="800" height="614"
+         preserveAspectRatio="xMidYMin meet"
+         clip-path="url(#gifClip)"/>
+
+  <!-- Bottom fade overlay to blend GIF into frame bottom -->
+  <linearGradient id="fadeBottom" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#0f172a" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#0f172a" stop-opacity="0.85"/>
+  </linearGradient>
+  <rect x="60" y="560" width="800" height="100" fill="url(#fadeBottom)"/>
+</svg>

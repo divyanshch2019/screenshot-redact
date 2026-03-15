@@ -641,6 +641,17 @@ export function Settings() {
                     </button>
                   </dd>
                 </div>
+                <div className="flex items-center justify-between pt-1">
+                  <dt className="text-sm text-gray-500 dark:text-slate-400">Help & Feedback</dt>
+                  <dd>
+                    <a
+                      href="mailto:support@pixelcloak.app"
+                      className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                    >
+                      support@pixelcloak.app
+                    </a>
+                  </dd>
+                </div>
               </dl>
             </div>
 

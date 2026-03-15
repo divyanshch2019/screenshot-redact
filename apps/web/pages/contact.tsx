@@ -42,10 +42,10 @@ export default function Contact() {
                   For data requests, privacy concerns, or account deletion.
                 </p>
                 <a
-                  href="mailto:privacy@pixelcloak.app"
+                  href="mailto:support@pixelcloak.app"
                   className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
-                  privacy@pixelcloak.app
+                  support@pixelcloak.app
                 </a>
               </Card>
 

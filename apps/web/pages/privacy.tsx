@@ -151,10 +151,10 @@ export default function Privacy() {
                 delete your personal data. To exercise these rights or request account deletion,
                 contact us at{' '}
                 <a
-                  href="mailto:privacy@pixelcloak.app"
+                  href="mailto:support@pixelcloak.app"
                   className="text-emerald-600 dark:text-emerald-400 hover:underline"
                 >
-                  privacy@pixelcloak.app
+                  support@pixelcloak.app
                 </a>
                 .
               </p>
@@ -172,10 +172,10 @@ export default function Privacy() {
               <p>
                 Questions about this policy? Email us at{' '}
                 <a
-                  href="mailto:privacy@pixelcloak.app"
+                  href="mailto:support@pixelcloak.app"
                   className="text-emerald-600 dark:text-emerald-400 hover:underline"
                 >
-                  privacy@pixelcloak.app
+                  support@pixelcloak.app
                 </a>
                 .
               </p>

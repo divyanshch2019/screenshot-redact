@@ -163,6 +163,12 @@ export function Popup() {
             <GearIcon />
             Settings
           </button>
+          <a
+            href="mailto:support@pixelcloak.app"
+            className="text-xs text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 transition-colors"
+          >
+            Feedback
+          </a>
         </div>
       </main>
     </div>

@@ -59,8 +59,12 @@ const FAQ = [
     a: 'Free: emails, phone numbers, and credit cards. Pro adds SSN, API keys, JWT tokens, and unlimited custom regex patterns.',
   },
   {
+    q: 'Which browsers does PixelCloak support?',
+    a: 'PixelCloak works on Chrome and Edge (any Chromium-based browser). Firefox and other browsers are coming soon.',
+  },
+  {
     q: 'How many devices can I use one license on?',
-    a: 'Up to 3 devices. Installing on a 4th automatically rotates out the oldest — no manual management needed.',
+    a: 'Up to 3 devices. You can manage your active devices from your account page — remove a device to free up a slot.',
   },
 ]
 
@@ -69,7 +73,7 @@ const jsonLd = {
   '@type': 'SoftwareApplication',
   name: 'PixelCloak',
   applicationCategory: 'BrowserApplication',
-  operatingSystem: 'Chrome',
+  operatingSystem: 'Chrome, Edge',
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -85,7 +89,7 @@ export default function Home() {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <SEO
         title="PixelCloak – Redact Screenshots Locally"
-        description="Automatically detect and redact emails, API keys, phone numbers, and sensitive data from screenshots. Privacy-first Chrome extension — all processing happens in your browser."
+        description="Automatically detect and redact emails, API keys, phone numbers, and sensitive data from screenshots. Privacy-first Chrome and Edge extension — all processing happens in your browser."
         canonical="/"
       />
       <script

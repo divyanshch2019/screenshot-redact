@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
             product_data: {
               name: 'PixelCloak Pro',
               description:
-                'Lifetime license for PixelCloak — unlimited exports, custom regex detection, advanced redaction types, and activation on up to 3 devices.',
+                'Lifetime license — unlimited exports, custom patterns, advanced redaction, 3-device activation.',
             },
             unit_amount: 999, // $9.99
           },

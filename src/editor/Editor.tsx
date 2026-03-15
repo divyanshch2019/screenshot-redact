@@ -1219,6 +1219,12 @@ export function Editor({ imageData }: Props) {
             <GearIcon />
             Settings
           </button>
+          <a
+            href="mailto:support@pixelcloak.app"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700 transition-all duration-150"
+          >
+            Feedback
+          </a>
         </div>
       </header>
 

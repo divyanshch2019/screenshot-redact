@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="280" viewBox="0 0 440 280">
+  <defs>
+    <linearGradient id="shieldFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e2d4a"/>
+      <stop offset="100%" stop-color="#131c30"/>
+    </linearGradient>
+    <linearGradient id="strokeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <clipPath id="codeClip">
+      <rect x="248" y="24" width="172" height="232" rx="10"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="440" height="280" fill="url(#bgGrad)"/>
+
+  <!-- Subtle dot grid -->
+  <pattern id="dots" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="1" cy="1" r="0.8" fill="#ffffff" opacity="0.04"/>
+  </pattern>
+  <rect width="440" height="280" fill="url(#dots)"/>
+
+  <!-- Emerald top accent bar -->
+  <rect x="0" y="0" width="440" height="3" fill="url(#strokeGrad)"/>
+
+  <!-- Left content area -->
+
+  <!-- Shield icon at 52×52 (viewBox 128×128, scale = 52/128 ≈ 0.406) -->
+  <g transform="translate(32, 32) scale(0.406)">
+    <rect width="128" height="128" rx="22" fill="#1a2035"/>
+    <path d="M64,16 L102,29 Q106,31 106,35 L106,67 Q106,92 64,108 Q22,92 22,67 L22,35 Q22,31 26,29 Z"
+          fill="url(#shieldFill)" stroke="url(#strokeGrad)" stroke-width="3.5" stroke-linejoin="round"/>
+    <line x1="64" y1="16" x2="64" y2="108" stroke="#0d1422" stroke-width="2" opacity="0.5"/>
+    <rect x="26" y="59" width="76" height="11" rx="2.5" fill="#9ca3af" opacity="0.6"/>
+    <rect x="47" y="53" width="34" height="23" rx="3.5" fill="#10b981"/>
+  </g>
+
+  <!-- PixelCloak wordmark -->
+  <text x="96" y="61" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" fill="#f4f4f5" letter-spacing="-0.5">PixelCloak</text>
+
+  <!-- Divider -->
+  <rect x="32" y="100" width="200" height="1" fill="#ffffff" opacity="0.08"/>
+
+  <!-- Tagline -->
+  <text x="32" y="130" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#f4f4f5" letter-spacing="-0.3">Redact sensitive info</text>
+  <text x="32" y="151" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#f4f4f5" letter-spacing="-0.3">before sharing</text>
+
+  <!-- Feature pills: 2 rows to stay within left column -->
+  <rect x="32" y="172" width="66" height="20" rx="10" fill="#10b981" opacity="0.15"/>
+  <text x="65" y="186" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#10b981" text-anchor="middle" font-weight="bold">Local OCR</text>
+
+  <rect x="106" y="172" width="72" height="20" rx="10" fill="#10b981" opacity="0.15"/>
+  <text x="142" y="186" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#10b981" text-anchor="middle" font-weight="bold">No uploads</text>
+
+  <rect x="32" y="198" width="86" height="20" rx="10" fill="#10b981" opacity="0.15"/>
+  <text x="75" y="212" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#10b981" text-anchor="middle" font-weight="bold">One-time license</text>
+
+  <!-- Right panel: code mockup -->
+  <rect x="248" y="24" width="172" height="232" rx="10" fill="#0f172a"/>
+  <rect x="248" y="24" width="172" height="232" rx="10" fill="none" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Window dots -->
+  <circle cx="268" cy="44" r="4.5" fill="#ef4444" opacity="0.8"/>
+  <circle cx="283" cy="44" r="4.5" fill="#f59e0b" opacity="0.8"/>
+  <circle cx="298" cy="44" r="4.5" fill="#22c55e" opacity="0.8"/>
+
+  <!-- Fake code lines -->
+  <rect x="262" y="62" width="50" height="7" rx="2" fill="#94a3b8" opacity="0.4"/>
+  <rect x="318" y="62" width="30" height="7" rx="2" fill="#10b981" opacity="0.5"/>
+
+  <!-- Redacted line 1 -->
+  <rect x="262" y="80" width="40" height="7" rx="2" fill="#94a3b8" opacity="0.3"/>
+  <rect x="308" y="78" width="90" height="11" rx="2" fill="#111111"/>
+
+  <rect x="262" y="98" width="55" height="7" rx="2" fill="#94a3b8" opacity="0.3"/>
+  <rect x="323" y="96" width="75" height="11" rx="2" fill="#111111"/>
+
+  <!-- Normal code line -->
+  <rect x="262" y="116" width="70" height="7" rx="2" fill="#94a3b8" opacity="0.25"/>
+  <rect x="338" y="116" width="50" height="7" rx="2" fill="#60a5fa" opacity="0.35"/>
+
+  <!-- Redacted line 3 -->
+  <rect x="262" y="134" width="45" height="7" rx="2" fill="#94a3b8" opacity="0.3"/>
+  <rect x="313" y="132" width="85" height="11" rx="2" fill="#111111"/>
+
+  <rect x="262" y="152" width="60" height="7" rx="2" fill="#94a3b8" opacity="0.25"/>
+
+  <!-- Redacted block 4 -->
+  <rect x="262" y="168" width="40" height="7" rx="2" fill="#94a3b8" opacity="0.3"/>
+  <rect x="308" y="166" width="90" height="11" rx="2" fill="#111111"/>
+
+  <rect x="262" y="186" width="50" height="7" rx="2" fill="#94a3b8" opacity="0.25"/>
+  <rect x="318" y="186" width="70" height="7" rx="2" fill="#94a3b8" opacity="0.2"/>
+
+  <!-- Redacted line 5 -->
+  <rect x="262" y="204" width="45" height="7" rx="2" fill="#94a3b8" opacity="0.3"/>
+  <rect x="313" y="202" width="80" height="11" rx="2" fill="#111111"/>
+
+  <!-- Emerald badge on code panel -->
+  <rect x="258" y="224" width="152" height="22" rx="5" fill="#10b981" opacity="0.12"/>
+  <text x="334" y="239" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#10b981" text-anchor="middle" font-weight="bold">✓ 4 items redacted</text>
+</svg>
