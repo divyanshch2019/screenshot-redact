@@ -119,6 +119,101 @@ grep -o '[a-z]*\.supabase\.co' dist/background.js
 
 ---
 
+## Google / YouTube Account Strategy
+
+### Use a dedicated Google account (recommended)
+
+Create a new Google account specifically for PixelCloak (`hello@pixelcloak.app` or similar via Google Workspace, or a free `pixelcloak@gmail.com`).
+
+**Why not your personal Gmail:**
+- Chrome Web Store developer account is tied to the Google account — if you ever add team members or hand off the product, a personal account is messy to share or transfer
+- YouTube channel under a personal account mixes personal and product content
+- Publisher name on the Chrome Web Store shows the account name — a personal name looks less professional than "PixelCloak"
+
+**Developer account:** `devext.karma@gmail.com`
+
+**What to do:**
+1. Use `devext.karma@gmail.com` to register the Chrome Web Store developer account ($5 one-time fee)
+2. Create a YouTube channel under it named "PixelCloak"
+3. Upload the promo video to that channel (can be Unlisted — just needs a URL)
+4. All future extensions get published under the same account
+
+---
+
+## Publishing to Chrome Web Store
+
+### First-time setup
+
+1. Sign in with your dedicated PixelCloak Google account
+2. Go to [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole)
+3. Pay the one-time $5 developer registration fee
+4. Click **Add new item**
+
+### Build the prod extension
+
+```bash
+npm run build
+cd dist && zip -r ../pixelcloak-extension.zip . && cd ..
+```
+
+### Prepare store assets
+
+All assets and copy are documented in `docs/marketing/store-listing-assets.md`. Before submitting ensure you have:
+
+- [ ] 5 screenshots at 1280×800 PNG — `apps/web/public/test/`
+- [ ] Small promo tile 440×280 — `docs/marketing/assets/promo-tile-440x280.png`
+- [ ] Large promo tile 920×680 — `docs/marketing/assets/promo-tile-920x680.png`
+- [ ] YouTube promo video URL (optional)
+- [ ] Privacy policy URL: `https://pixelcloak.app/privacy`
+- [ ] Support email: `support@pixelcloak.app`
+- [ ] Homepage URL: `https://pixelcloak.app`
+
+### Submit
+
+1. Upload `pixelcloak-extension.zip`
+2. Fill in the store listing:
+   - **Name:** PixelCloak
+   - **Short description** (132 chars max): Capture, detect, and redact sensitive information from screenshots — locally. No uploads, no cloud processing.
+   - **Category:** Productivity
+   - **Language:** English
+3. Upload screenshots and promo tiles (see assets above)
+4. **Privacy practices:** select "This extension does not collect or use user data" — all processing is local
+5. **Single purpose description:** Redacts sensitive information from browser screenshots locally before sharing.
+6. Submit for review — typically 1–3 business days
+
+### Updates (subsequent releases)
+
+1. Bump `version` in `public/manifest.json` and `package.json`
+2. `npm run build` → zip → upload new zip in the dashboard
+3. Submit for review
+
+---
+
+## Publishing to Microsoft Edge Add-ons Store
+
+### First-time setup
+
+1. Create a Microsoft account linked to `devext.karma@gmail.com` or a dedicated `devextkarma@outlook.com`
+2. Go to [Microsoft Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview)
+3. Sign in — no registration fee
+4. Click **Create new extension**
+
+### Submit
+
+The same `pixelcloak-extension.zip` works on Edge without modification — it is a Chromium-based browser.
+
+1. Upload `pixelcloak-extension.zip`
+2. Fill in the store listing using the same content as Chrome (see `docs/marketing/store-listing-assets.md`)
+3. Upload the same screenshots and promo tiles
+4. **Privacy policy URL:** `https://pixelcloak.app/privacy`
+5. Submit for review — typically 1–3 business days
+
+### Updates (subsequent releases)
+
+Same process as Chrome — upload new zip and submit for review.
+
+---
+
 ## Supabase Edge Functions
 
 Edge functions are deployed per-project and are not affected by the extension build.

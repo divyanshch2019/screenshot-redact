@@ -7,11 +7,11 @@ Assets needed before submitting to Chrome Web Store and Edge Add-ons:
 | Asset | Required | Status |
 |---|---|---|
 | Icon 128×128 PNG | Yes | Done (`public/icons/icon-128.png`) |
-| Screenshots ×5 (1280×800) | Yes | To do |
-| Promo tile small (440×280) | Optional but recommended | To do |
-| Promo tile large (920×680) | Optional | To do |
-| Promo video (YouTube URL) | Optional | To do |
-| GIF for website hero | No (but high value) | To do |
+| Screenshots ×5 (1280×800) | Yes | Done (`apps/web/public/test/`) |
+| Promo tile small (440×280) | Optional but recommended | Done (`docs/marketing/assets/promo-tile-440x280.png`) |
+| Promo tile large (920×680) | Optional | Done (`docs/marketing/assets/promo-tile-920x680.png`) |
+| Promo video (YouTube URL) | Optional | Done (https://youtu.be/KmAf19_VqFs) |
+| GIF for website hero | No (but high value) | Done (`apps/web/public/demo.gif`) |
 
 ---
 
