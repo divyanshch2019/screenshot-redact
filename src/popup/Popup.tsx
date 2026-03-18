@@ -144,7 +144,7 @@ export function Popup() {
             <button
               type="button"
               className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
-              onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+              onClick={() => chrome.tabs.create({ url: __BROWSER__ === 'firefox' ? 'about:addons' : 'chrome://extensions/shortcuts' })}
             >
               configure one
             </button>

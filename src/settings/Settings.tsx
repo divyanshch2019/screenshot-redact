@@ -634,7 +634,7 @@ export function Settings() {
                     <ShortcutKeys shortcut={captureShortcut ?? 'Alt+Shift+S'} />
                     <button
                       type="button"
-                      onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+                      onClick={() => chrome.tabs.create({ url: __BROWSER__ === 'firefox' ? 'about:addons' : 'chrome://extensions/shortcuts' })}
                       className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
                     >
                       Change
@@ -646,7 +646,7 @@ export function Settings() {
                   <dd>
                     <button
                       type="button"
-                      onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
+                      onClick={() => chrome.tabs.create({ url: __BROWSER__ === 'firefox' ? 'about:addons' : 'chrome://extensions' })}
                       className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
                     >
                       Enable in Details →
