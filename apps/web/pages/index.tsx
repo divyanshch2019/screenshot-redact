@@ -68,6 +68,10 @@ const FAQ = [
     q: 'How many devices can I use one license on?',
     a: 'Up to 3 devices. You can manage your active devices from your account page — remove a device to free up a slot.',
   },
+  {
+    q: 'Can I redact screenshots of local files (HTML, PDF)?',
+    a: 'Yes. Go to chrome://extensions → find PixelCloak → Details → enable "Allow access to file URLs". Once enabled, the extension works on local files just like regular web pages.',
+  },
 ]
 
 const jsonLd = {

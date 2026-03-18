@@ -641,6 +641,18 @@ export function Settings() {
                     </button>
                   </dd>
                 </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-sm text-gray-500 dark:text-slate-400">Local file access</dt>
+                  <dd>
+                    <button
+                      type="button"
+                      onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
+                      className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                    >
+                      Enable in Details →
+                    </button>
+                  </dd>
+                </div>
                 <div className="flex items-center justify-between pt-1">
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Help & Feedback</dt>
                   <dd>
