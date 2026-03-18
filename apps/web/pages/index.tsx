@@ -70,7 +70,7 @@ const FAQ = [
   },
   {
     q: 'Can I redact screenshots of local files (HTML, PDF)?',
-    a: 'Yes. Go to chrome://extensions → find PixelCloak → Details → enable "Allow access to file URLs". Once enabled, the extension works on local files just like regular web pages.',
+    a: 'Yes. Open your browser\'s extension manager (chrome://extensions on Chrome, edge://extensions on Edge, opera://extensions on Opera) → find PixelCloak → Details → enable "Allow access to file URLs". Once enabled, the extension works on local files just like regular web pages.',
   },
 ]
 
