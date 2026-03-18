@@ -10,6 +10,12 @@ import Footer from '../components/Footer'
 import Header from '../components/Header'
 import SEO from '../components/SEO'
 import { detectBrowser, STORE_URLS, STORE_LABELS } from '../lib/browser'
+import { getAccessToken } from '../lib/auth'
+import { apiFetch } from '../lib/api'
+
+const SALE_ENABLED = process.env.NEXT_PUBLIC_SALE_ENABLED === 'true'
+const SALE_PRICE = process.env.NEXT_PUBLIC_SALE_PRICE ?? null
+const SALE_BADGE = process.env.NEXT_PUBLIC_SALE_BADGE ?? 'Sale'
 
 const FREE_FEATURES = [
   '5 exports per day',
@@ -92,7 +98,17 @@ const jsonLd = {
 
 export default function Home() {
   const [browser, setBrowser] = useState<ReturnType<typeof detectBrowser>>('other')
+  const [hasPro, setHasPro] = useState(false)
+
   useEffect(() => { setBrowser(detectBrowser()) }, [])
+  useEffect(() => {
+    getAccessToken().then((token) => {
+      if (!token) return
+      apiFetch('/functions/v1/account-license', token)
+        .then(() => setHasPro(true))
+        .catch(() => {})
+    })
+  }, [])
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
@@ -252,9 +268,19 @@ export default function Home() {
               <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/20 h-full flex flex-col">
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Pro</p>
-                  <span className="text-xs font-semibold text-white bg-emerald-500 px-2.5 py-0.5 rounded-full">Popular</span>
+                  {SALE_ENABLED
+                    ? <span className="text-xs font-semibold text-white bg-emerald-500 px-2.5 py-0.5 rounded-full">{SALE_BADGE}</span>
+                    : <span className="text-xs font-semibold text-white bg-emerald-500 px-2.5 py-0.5 rounded-full">Popular</span>
+                  }
                 </div>
-                <p className="text-3xl font-semibold mb-1">$9.99</p>
+                {SALE_ENABLED && SALE_PRICE ? (
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <p className="text-3xl font-semibold">${SALE_PRICE}</p>
+                    <p className="text-lg text-zinc-400 dark:text-zinc-600 line-through">$9.99</p>
+                  </div>
+                ) : (
+                  <p className="text-3xl font-semibold mb-1">$9.99</p>
+                )}
                 <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">One-time payment</p>
                 <ul className="space-y-3 mb-8 flex-1">
                   {PRO_FEATURES.map((f) => (
@@ -264,12 +290,19 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href="/pricing"
-                  className="inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 px-4 py-2 text-sm w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-                >
-                  Upgrade to Pro
-                </Link>
+                {hasPro ? (
+                  <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                    <Check size={16} className="text-emerald-500 shrink-0" />
+                    <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">You already have PixelCloak Pro</span>
+                  </div>
+                ) : (
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 px-4 py-2 text-sm w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                  >
+                    Upgrade to Pro
+                  </Link>
+                )}
               </Card>
             </AnimateIn>
           </div>
