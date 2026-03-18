@@ -214,6 +214,80 @@ Same process as Chrome — upload new zip and submit for review.
 
 ---
 
+## Publishing to Opera Add-ons Store
+
+The same `pixelcloak-extension.zip` works on Opera without modification.
+
+1. Go to [addons.opera.com/developer](https://addons.opera.com/developer) — log in with `devext.karma@gmail.com`
+2. Click **Add new extension** → upload `pixelcloak-extension.zip`
+3. Use the same store listing content as Chrome (see `docs/marketing/store-listing-assets.md`)
+4. Submit for review — typically 2–4 weeks
+
+---
+
+## Firefox Browser Support (Planned — v1.1.0)
+
+Firefox uses WebExtensions API (largely compatible with Chrome MV3). The same codebase will produce two build outputs.
+
+### What changes
+
+| Area | Change |
+|---|---|
+| Manifest | Separate `public/manifest.firefox.json` using MV2 format |
+| Background | `background.scripts` array instead of `service_worker` |
+| API calls | Add `webextension-polyfill` — maps `browser.*` to `chrome.*` automatically |
+| Build | `BROWSER=firefox vite build` outputs to `dist/firefox/` |
+| Distribution | Firefox Add-ons (addons.mozilla.org) — free, no annual fee |
+
+### What does NOT change
+
+All detection logic, canvas rendering, UI components, and license flow are unchanged.
+
+### Implementation steps
+
+```bash
+# 1. Install polyfill
+npm install webextension-polyfill
+npm install -D @types/webextension-polyfill
+```
+
+**`public/manifest.firefox.json`** (key differences from Chrome):
+```json
+{
+  "manifest_version": 2,
+  "background": { "scripts": ["background.js"] },
+  "browser_action": { "default_popup": "src/popup/index.html" },
+  "options_ui": { "page": "src/settings/index.html" },
+  "browser_specific_settings": {
+    "gecko": { "id": "pixelcloak@pixelcloak.app", "strict_min_version": "109.0" }
+  }
+}
+```
+
+**`vite.config.ts`** — add browser flag:
+```ts
+const browser = process.env.BROWSER ?? 'chrome'
+// copy manifest.{browser}.json → dist/manifest.json
+// outDir: `dist/${browser}`
+```
+
+**`package.json`** — add build scripts:
+```json
+"build:chrome": "BROWSER=chrome vite build",
+"build:firefox": "BROWSER=firefox vite build"
+```
+
+### Build and submit
+
+```bash
+npm run build:firefox
+cd dist/firefox && zip -r ../../pixelcloak-firefox.zip . && cd ../..
+```
+
+Submit at [addons.mozilla.org/developers](https://addons.mozilla.org/developers).
+
+---
+
 ## Supabase Edge Functions
 
 Edge functions are deployed per-project and are not affected by the extension build.

@@ -1,6 +1,28 @@
 # PixelCloak — Feature Status Tracker
 
-Tracks implemented features, premium features, and remaining work for **PixelCloak Chrome Extension v1.0**.
+Tracks implemented features, premium features, and roadmap for **PixelCloak Chrome Extension**.
+
+Current release: **v1.0.0** — published on Chrome, Edge, and Opera stores (March 2026).
+
+---
+
+## MVP Scope
+
+**Included in MVP:**
+- Screenshot capture of active tab
+- Auto-detection of sensitive data (email, phone, credit card)
+- Manual redaction canvas (draw, move, resize, delete)
+- Blackout and blur redaction styles
+- Daily free export limit (5/day)
+- Premium unlock (unlimited exports, SSN/API key/JWT detection, custom patterns)
+- Light/dark theme
+- Keyboard shortcut
+
+**Explicitly excluded (non-goals):**
+- User accounts or cloud storage
+- Cloud OCR or server-side processing
+- Analytics or telemetry
+- Screenshot history
 
 ---
 
@@ -85,13 +107,17 @@ Tracks implemented features, premium features, and remaining work for **PixelClo
 
 # Premium Infrastructure
 
-| Feature                    | Status            | Notes                |
-| -------------------------- | ----------------- | -------------------- |
-| Premium feature gating     | ✅ Implemented     | Local flag currently |
-| Custom regex detection     | 🔒 Premium        |                      |
-| Unlimited exports          | 🔒 Premium        |                      |
-| Chrome Web Store licensing | ❌ Not implemented | Needed before launch |
-| Upgrade purchase flow      | ❌ Not implemented |                      |
+| Feature                    | Status         | Notes                              |
+| -------------------------- | -------------- | ---------------------------------- |
+| Premium feature gating     | ✅ Implemented  | Server-verified via license API    |
+| Custom regex detection     | 🔒 Premium     |                                    |
+| Unlimited exports          | 🔒 Premium     |                                    |
+| License activation         | ✅ Implemented  | `license-activate` edge function   |
+| License verification       | ✅ Implemented  | `license-validate` edge function   |
+| Stripe payment + webhook   | ✅ Implemented  | Live in prod                       |
+| Purchase confirmation email| ✅ Implemented  | Branded template via Resend        |
+| Account portal             | ✅ Implemented  | /account, /account/license         |
+| Device management          | ✅ Implemented  | Max 3 devices, remove via account  |
 
 ---
 
@@ -112,38 +138,21 @@ Tracks implemented features, premium features, and remaining work for **PixelClo
 
 ---
 
-# Remaining Before v1
+# Post-v1.0 Roadmap
 
-## High Priority
+## v1.1.0 — Security & Stability (deferred from v1.0)
+See `docs/development/security-findings.md` for full details.
 
-* Premium upgrade flow
-* Chrome Web Store licensing integration
-* Keyboard shortcut capture
-* Final UX polish
+* **H1** — Server-side activation token expiry (90-day rotation)
+* **C2** — Server-side free tier usage enforcement
+* **I1** — ReDoS protection for custom regex patterns (Web Worker timeout)
 
-## Medium Priority
+## Future Features
 
-* Feature comparison modal (Free vs Pro)
-* Editor zoom controls
-
----
-
-# Post-v1 Roadmap
-
+* Firefox browser support (see `docs/development/deployment-guide.md` for plan)
 * Full page capture
 * Region capture
 * PDF export
 * Undo / redo stack
-* Advanced detection models
-
----
-
-# Release Checklist
-
-Before publishing to Chrome Web Store:
-
-* Remove debug logs
-* Finalize extension icons
-* Implement upgrade flow
-* Add Chrome Web Store licensing verification
-* Version bump to **1.0.0**
+* Editor zoom controls
+* Safari support (on hold — requires Apple Developer account + Xcode pipeline)
