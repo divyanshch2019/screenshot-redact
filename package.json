@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && BROWSER=chrome vite build",
-    "build:dev": "tsc -b && BROWSER=chrome vite build --mode development",
     "build:chrome": "tsc -b && BROWSER=chrome vite build",
+    "build:chrome:dev": "tsc -b && BROWSER=chrome vite build --mode development",
     "build:firefox": "tsc -b && BROWSER=firefox vite build",
+    "build:firefox:dev": "tsc -b && BROWSER=firefox vite build --mode development",
     "preview": "vite preview",
     "dev:web": "cd apps/web && npm run dev",
     "build:web": "cd apps/web && npm run build"
