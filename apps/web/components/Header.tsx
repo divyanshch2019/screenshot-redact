@@ -5,6 +5,7 @@ import Container from './Container'
 import ThemeToggle from './ThemeToggle'
 import { supabase } from '../lib/supabase'
 import { API_BASE_URL } from '../lib/api'
+import { detectBrowser, STORE_URLS, STORE_LABELS } from '../lib/browser'
 
 const SUPABASE_ANON_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
@@ -15,6 +16,8 @@ export default function Header() {
   const router = useRouter()
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [userName, setUserName] = useState<string | null>(null)
+  const [browser, setBrowser] = useState<ReturnType<typeof detectBrowser>>('other')
+  useEffect(() => { setBrowser(detectBrowser()) }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -81,12 +84,12 @@ export default function Header() {
               Pricing
             </Link>
             <a
-              href="https://chrome.google.com/webstore"
+              href={STORE_URLS[browser]}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white transition-colors duration-150"
             >
-              Install Extension
+              {STORE_LABELS[browser]}
             </a>
           </nav>
 

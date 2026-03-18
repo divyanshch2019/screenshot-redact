@@ -1,4 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { Ratelimit } from 'https://esm.sh/@upstash/ratelimit@1'
+import { Redis } from 'https://esm.sh/@upstash/redis@1'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -28,6 +30,22 @@ Deno.serve(async (req: Request) => {
 
   if (req.method !== 'POST') {
     return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
+  }
+
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+  const env = Deno.env.get('ENVIRONMENT') ?? 'prod'
+  try {
+    const ratelimit = new Ratelimit({
+      redis: new Redis({
+        url: Deno.env.get('UPSTASH_REDIS_REST_URL')!,
+        token: Deno.env.get('UPSTASH_REDIS_REST_TOKEN')!,
+      }),
+      limiter: Ratelimit.slidingWindow(60, '60 s'),
+    })
+    const { success } = await ratelimit.limit(`validate:${env}:${ip}`)
+    if (!success) return json({ valid: false, error: 'RATE_LIMITED' }, 429)
+  } catch (err) {
+    console.error('[license-validate] rate limit check failed:', err)
   }
 
   let body: unknown

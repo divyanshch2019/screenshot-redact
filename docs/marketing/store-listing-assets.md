@@ -208,3 +208,135 @@ Before submitting:
 - Edge Add-ons (Microsoft) accepts the same assets and has the same screenshot size requirements
 - The GIF for the website is separate from store assets — higher value for conversion
 - Store review typically takes 1–3 business days for new submissions
+
+---
+
+## Growth & Marketing Strategy
+
+### Launch sequence
+
+1. Chrome extension approved → go live on Chrome Web Store
+2. Run intro offer (see below) immediately at launch
+3. Post on Reddit r/webdev same week (see draft below)
+4. Submit to Product Hunt (see below) same week
+
+---
+
+### Intro offer — 25% off launch discount
+
+Run a time-limited 25% discount for the first 2–3 weeks after Chrome approval.
+
+- Reduces barrier for early adopters who haven't seen reviews yet
+- Creates urgency ("launch week pricing")
+- First users will leave reviews that make full-price sales easier later
+- **Price:** $7.49 instead of $9.99
+
+**How to run it:**
+1. Create a Stripe coupon (no product restriction, one-time, 25% off)
+2. Set `STRIPE_COUPON_ID` in Supabase secrets for both dev and prod
+3. Update `NEXT_PUBLIC_SALE_LABEL` and `NEXT_PUBLIC_SALE_BADGE` env vars on Netlify
+4. Pull the coupon and banner after 2–3 weeks
+
+**Do not make this permanent** — it devalues the product and trains users to wait for sales.
+
+---
+
+### Product Hunt launch
+
+Product Hunt (producthunt.com) is a daily leaderboard for new products. The top 5 products of the day are featured in a newsletter sent to 500K+ subscribers and often picked up by tech press.
+
+**Why it matters for PixelCloak:**
+- Developer/maker audience is the exact ICP
+- A top-5 finish can drive 500–2,000 installs in a single day
+- Social proof and backlinks
+
+**Requirements before launching:**
+- Chrome extension must be publicly live and installable
+- Product page needs: tagline, description, screenshots, demo GIF, YouTube video
+
+**Launch day logistics:**
+- Best days: Tuesday, Wednesday, or Thursday (never weekend)
+- New products go live at 12:01 AM Pacific — submit the night before
+- First 2 hours of upvotes determine if you trend — have 10–15 supporters ready to upvote at midnight
+- Reply to every comment within the first hour
+
+**Tagline:** "Redact sensitive data from screenshots — locally, in one click"
+
+**Product Hunt description:**
+> Sharing screenshots at work always meant redacting API keys, emails, and personal data manually — every time.
+>
+> PixelCloak captures your browser tab, runs OCR locally, auto-detects sensitive content (emails, API keys, JWTs, SSNs, credit cards), and lets you export a clean PNG in seconds.
+>
+> Nothing ever leaves your device. No uploads. No cloud. Free to use — Pro unlocks unlimited exports, custom regex patterns, and advanced detectors.
+
+---
+
+### Reddit launch post
+
+**When to post:** Same week Chrome extension is approved. The extension must be live and installable.
+
+**Best subreddits (in order):**
+1. r/webdev (~2M members) — primary target, developers who share API responses and logs
+2. r/devops (~300K)
+3. r/netsec (~500K)
+4. r/sysadmin (~600K)
+5. r/programming (~6M, harder to get traction — post here second if r/webdev goes well)
+
+**Title:**
+> I built a Chrome extension that auto-detects and redacts sensitive data from screenshots before you share them
+
+**Body:**
+> I kept accidentally sharing screenshots with emails, API keys, or tokens visible — usually in Slack or GitHub issues. Editing them out in Preview or Paint every time was tedious enough that I just... stopped doing it.
+>
+> So I built PixelCloak. It's a Chrome extension that:
+> - Captures your current tab
+> - Runs OCR locally (nothing leaves your browser)
+> - Auto-detects emails, phone numbers, API keys, JWTs, credit card numbers
+> - Lets you manually paint over anything it missed
+> - Exports a clean PNG
+>
+> Everything runs in the browser — no uploads, no cloud, no account required for the free tier.
+>
+> Free tier covers the basics (emails, phones, credit cards, 5 exports/day). Pro adds SSN, custom regex patterns, unlimited exports.
+>
+> Would love feedback from people who share a lot of technical screenshots. What sensitive data patterns do you run into most that I might have missed?
+>
+> [Chrome Web Store link]
+
+**Tips for Reddit success:**
+- Lead with the personal problem, not the product
+- End with a genuine question — invites comments which boost the post
+- Reply to every comment in the first 2 hours
+- Don't post links in the title (Reddit penalises these)
+- Don't make it sound like an ad
+
+---
+
+### Revenue projections (12-month)
+
+| Scenario | Monthly installs | Conversion | Monthly revenue | 12-month total |
+|---|---|---|---|---|
+| Pessimistic | 200 | 3% | ~$60 | ~$720 |
+| Realistic | 800 | 4% | ~$320 | ~$3,800 |
+| Optimistic (PH launch + Reddit traction) | 3,000 | 5% | ~$1,500 | ~$18,000 |
+
+**Notes:**
+- One-time payment model caps growth — no recurring revenue after initial purchase
+- Realistic scenario assumes organic Chrome Web Store discovery only
+- Optimistic requires a successful Product Hunt launch (top 5 or top 10 of the day)
+- A team/site license tier ($29–$49 for 5+ seats) would significantly improve these numbers — consider adding post-launch
+
+**Biggest lever:** Chrome Web Store reviews. Get 20+ reviews as fast as possible — it dramatically improves search ranking and conversion inside the store. Ask the first 20 users directly.
+
+---
+
+### Paid ads — recommendation
+
+**Hold off initially.** Paid ads are hard to make profitable for a $9.99 one-time product:
+- You need CPC < ~$3 to break even — privacy/security keywords are competitive
+- No LTV from subscription means no room for high CAC
+
+**Consider ads only after:**
+- 50+ Chrome Web Store reviews (social proof needed for conversion)
+- Confirmed organic conversion rate
+- If adding a subscription or team tier (higher LTV makes ads viable)

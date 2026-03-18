@@ -270,21 +270,9 @@ Deno.serve(async (req: Request) => {
       if (profile) {
         userId = metadataUserId
       } else {
-        console.warn('metadata.user_id not found in profiles — falling back to email lookup')
-      }
-    }
-
-    if (!userId && customerEmail) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('email', customerEmail)
-        .single()
-
-      if (profile) {
-        userId = profile.id as string
-      } else {
-        console.warn('No profile found for customer email — license will be unlinked until user registers')
+        // Profile not found for metadata.user_id — license will be unlinked.
+        // The user can still access their key via the purchase confirmation email.
+        console.warn('metadata.user_id not found in profiles — license will be unlinked')
       }
     }
 

@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import { Shield, Cpu, Zap, Check, Code, Headphones, Briefcase, Camera } from 'lucide-react'
 import AnimateIn from '../components/AnimateIn'
 import Card from '../components/Card'
@@ -8,6 +9,7 @@ import FeatureCard from '../components/FeatureCard'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
 import SEO from '../components/SEO'
+import { detectBrowser, STORE_URLS, STORE_LABELS } from '../lib/browser'
 
 const FREE_FEATURES = [
   '5 exports per day',
@@ -85,6 +87,9 @@ const jsonLd = {
 }
 
 export default function Home() {
+  const [browser, setBrowser] = useState<ReturnType<typeof detectBrowser>>('other')
+  useEffect(() => { setBrowser(detectBrowser()) }, [])
+
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <SEO
@@ -129,12 +134,12 @@ export default function Home() {
               <AnimateIn delay={240}>
                 <div className="flex flex-wrap gap-3">
                   <a
-                    href="https://chrome.google.com/webstore"
+                    href={STORE_URLS[browser]}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 px-6 py-3 text-base bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                   >
-                    Install Extension
+                    {STORE_LABELS[browser]}
                   </a>
                   <Link
                     href="/pricing"

@@ -1,7 +1,12 @@
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import Container from './Container'
+import { detectBrowser, STORE_URLS, STORE_LABELS } from '../lib/browser'
 
 export default function Footer() {
+  const [browser, setBrowser] = useState<ReturnType<typeof detectBrowser>>('other')
+  useEffect(() => { setBrowser(detectBrowser()) }, [])
+
   return (
     <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
       <Container>
@@ -41,12 +46,12 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="https://chrome.google.com/webstore"
+                  href={STORE_URLS[browser]}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                 >
-                  Install Extension
+                  {STORE_LABELS[browser]}
                 </a>
               </li>
             </ul>
