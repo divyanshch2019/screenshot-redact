@@ -59,6 +59,7 @@ export function Settings() {
   const [newPatternRegex, setNewPatternRegex] = useState('')
   const [deviceId, setDeviceId] = useState<string | null>(null)
   const [captureShortcut, setCaptureShortcut] = useState<string | null>(null)
+  const [fileAccessAllowed, setFileAccessAllowed] = useState<boolean | null>(null)
   const [appVersion] = useState(() => chrome.runtime.getManifest().version)
   // License form — hidden by default for pro users; visible by default for free users
   const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false)
@@ -100,6 +101,9 @@ export function Settings() {
           const cmd = commands.find((c) => c.name === 'pixelcloak-shortcut')
           if (cmd?.shortcut) setCaptureShortcut(cmd.shortcut)
         })
+        if (__BROWSER__ !== 'firefox') {
+          chrome.extension.isAllowedFileSchemeAccess((allowed) => setFileAccessAllowed(allowed))
+        }
       })
   }, [])
 
@@ -655,22 +659,26 @@ export function Settings() {
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Local file access</dt>
                   <dd>
                     {__BROWSER__ !== 'firefox' && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
-                          className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
-                        >
-                          Enable in Details →
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/faq#local-file-access' })}
-                          className="text-xs text-gray-400 dark:text-slate-500 hover:underline transition-colors"
-                        >
-                          How?
-                        </button>
-                      </div>
+                      fileAccessAllowed === true ? (
+                        <span className="text-sm text-emerald-600 dark:text-emerald-400 font-medium">Enabled</span>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
+                            className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                          >
+                            Enable in Details →
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/faq#local-file-access' })}
+                            className="text-xs text-gray-400 dark:text-slate-500 hover:underline transition-colors"
+                          >
+                            How?
+                          </button>
+                        </div>
+                      )
                     )}
                   </dd>
                 </div>
