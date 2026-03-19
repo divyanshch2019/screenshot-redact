@@ -143,7 +143,13 @@ export function Popup() {
           <p className="text-center text-xs text-gray-500 dark:text-slate-500">
             No shortcut set —{' '}
             {__BROWSER__ === 'firefox' ? (
-              <span>go to about:addons to configure</span>
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
+                onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/faq#change-shortcut-firefox' })}
+              >
+                see how to configure
+              </button>
             ) : (
               <button
                 type="button"

@@ -344,15 +344,7 @@ export default function Home() {
       <section className="py-20 border-t-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50">
         <Container>
           <AnimateIn>
-            <div className="flex items-end justify-between mb-10">
-              <h2 className="text-2xl font-semibold">FAQ</h2>
-              <Link
-                href="/faq"
-                className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 hidden sm:block"
-              >
-                All questions →
-              </Link>
-            </div>
+            <h2 className="text-2xl font-semibold mb-10">FAQ</h2>
           </AnimateIn>
           <div className="space-y-8 max-w-[618px]">
             {FAQ.map(({ q, a }, i) => (

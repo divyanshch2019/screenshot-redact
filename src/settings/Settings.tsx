@@ -633,7 +633,13 @@ export function Settings() {
                   <dd className="flex items-center gap-2">
                     <ShortcutKeys shortcut={captureShortcut ?? 'Alt+Shift+S'} />
                     {__BROWSER__ === 'firefox' ? (
-                      <span className="text-sm text-gray-400 dark:text-slate-500">Go to about:addons</span>
+                      <button
+                        type="button"
+                        onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/faq#change-shortcut-firefox' })}
+                        className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                      >
+                        How to change →
+                      </button>
                     ) : (
                       <button
                         type="button"
@@ -648,16 +654,23 @@ export function Settings() {
                 <div className="flex items-center justify-between">
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Local file access</dt>
                   <dd>
-                    {__BROWSER__ === 'firefox' ? (
-                      <span className="text-sm text-gray-400 dark:text-slate-500">Go to about:addons</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
-                        className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
-                      >
-                        Enable in Details →
-                      </button>
+                    {__BROWSER__ !== 'firefox' && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
+                          className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                        >
+                          Enable in Details →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/faq#local-file-access' })}
+                          className="text-xs text-gray-400 dark:text-slate-500 hover:underline transition-colors"
+                        >
+                          How?
+                        </button>
+                      </div>
                     )}
                   </dd>
                 </div>
