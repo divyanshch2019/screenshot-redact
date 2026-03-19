@@ -1351,7 +1351,7 @@ export function Editor({ imageData }: Props) {
                         onClick={() => chrome.runtime.openOptionsPage()}
                         className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors"
                       >
-                        Manage patterns in Settings →
+                        Manage in Settings →
                       </button>
                     </div>
                   ) : (
@@ -1362,7 +1362,7 @@ export function Editor({ imageData }: Props) {
                         onClick={() => chrome.runtime.openOptionsPage()}
                         className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 transition-colors"
                       >
-                        Add custom patterns in Settings →
+                        Add in Settings →
                       </button>
                     </div>
                   )
@@ -1665,7 +1665,7 @@ export function Editor({ imageData }: Props) {
                       className="w-full px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-400 transition-colors"
                       onClick={() => { setIsSettingsOpen(false); chrome.runtime.openOptionsPage() }}
                     >
-                      Add or edit patterns in Settings →
+                      Edit in Settings →
                     </button>
                   </div>
                 ) : (
