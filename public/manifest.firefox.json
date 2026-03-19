@@ -22,7 +22,8 @@
     "open_in_tab": true
   },
   "background": {
-    "scripts": ["background.js"]
+    "scripts": ["background.js"],
+    "type": "module"
   },
   "commands": {
     "pixelcloak-shortcut": {
@@ -35,7 +36,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "pixelcloak@pixelcloak.app",
-      "strict_min_version": "109.0"
+      "strict_min_version": "111.0"
     }
   }
 }
