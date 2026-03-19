@@ -632,25 +632,33 @@ export function Settings() {
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Shortcut</dt>
                   <dd className="flex items-center gap-2">
                     <ShortcutKeys shortcut={captureShortcut ?? 'Alt+Shift+S'} />
-                    <button
-                      type="button"
-                      onClick={() => chrome.tabs.create({ url: __BROWSER__ === 'firefox' ? 'about:addons' : 'chrome://extensions/shortcuts' })}
-                      className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
-                    >
-                      Change
-                    </button>
+                    {__BROWSER__ === 'firefox' ? (
+                      <span className="text-sm text-gray-400 dark:text-slate-500">Go to about:addons</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+                        className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                      >
+                        Change
+                      </button>
+                    )}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-sm text-gray-500 dark:text-slate-400">Local file access</dt>
                   <dd>
-                    <button
-                      type="button"
-                      onClick={() => chrome.tabs.create({ url: __BROWSER__ === 'firefox' ? 'about:addons' : 'chrome://extensions' })}
-                      className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
-                    >
-                      Enable in Details →
-                    </button>
+                    {__BROWSER__ === 'firefox' ? (
+                      <span className="text-sm text-gray-400 dark:text-slate-500">Go to about:addons</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
+                        className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline transition-colors"
+                      >
+                        Enable in Details →
+                      </button>
+                    )}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between pt-1">

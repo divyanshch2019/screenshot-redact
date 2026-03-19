@@ -93,6 +93,7 @@ export function Popup() {
             transition-all duration-150 hover:scale-[1.02] active:scale-[0.98]"
           onClick={() => {
             chrome.runtime.sendMessage({ type: 'CAPTURE_VISIBLE_TAB' })
+            window.close()
           }}
         >
           <CameraIcon />
@@ -141,13 +142,17 @@ export function Popup() {
         ) : (
           <p className="text-center text-xs text-gray-500 dark:text-slate-500">
             No shortcut set —{' '}
-            <button
-              type="button"
-              className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
-              onClick={() => chrome.tabs.create({ url: __BROWSER__ === 'firefox' ? 'about:addons' : 'chrome://extensions/shortcuts' })}
-            >
-              configure one
-            </button>
+            {__BROWSER__ === 'firefox' ? (
+              <span>go to about:addons to configure</span>
+            ) : (
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
+                onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+              >
+                configure one
+              </button>
+            )}
           </p>
         )}
 
