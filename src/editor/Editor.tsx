@@ -7,6 +7,29 @@ import type { DetectionType, DetectionEnabled, DOMTextBlock } from '../core/dete
 import { canExport, recordExport } from '../core/usageLimiter'
 import { activateLicense } from '../core/premiumGate'
 import { domBlocksPromise } from './index'
+import RegexWorker from '../utils/regexWorker?worker'
+
+const REGEX_TIMEOUT_MS = 2000
+
+function runCustomPatternInWorker(
+  pattern: string,
+  blocks: DOMTextBlock[],
+): Promise<number[]> {
+  return new Promise((resolve) => {
+    const worker = new RegexWorker()
+    const timer = setTimeout(() => {
+      worker.terminate()
+      console.warn('[PixelCloak] Custom pattern timed out (possible ReDoS):', pattern)
+      resolve([])
+    }, REGEX_TIMEOUT_MS)
+    worker.onmessage = (e: MessageEvent<{ ok: boolean; matchedIndices?: number[] }>) => {
+      clearTimeout(timer)
+      worker.terminate()
+      resolve(e.data.ok ? (e.data.matchedIndices ?? []) : [])
+    }
+    worker.postMessage({ pattern, blocks })
+  })
+}
 
 type Props = {
   imageData: string
@@ -987,7 +1010,7 @@ export function Editor({ imageData }: Props) {
             onClick={() => {
               const canvas = canvasRef.current
               if (!canvas) return
-              domBlocksPromise.then((blocks) => {
+              domBlocksPromise.then(async (blocks) => {
                 // Determine scale from viewport CSS px → original canvas px
                 const origScale = originalScaleRef.current ?? {
                   x: canvas.width / window.innerWidth,
@@ -1044,29 +1067,21 @@ export function Editor({ imageData }: Props) {
                   // Coordinates are already in canvas px — no further scaling needed
                   addRedaction({ x: box.x, y: box.y, width: box.width, height: box.height, source: 'auto' })
                 }
-                // Run enabled custom patterns
+                // Run enabled custom patterns in a Web Worker to prevent ReDoS hangs
                 console.log('[PixelCloak] Custom patterns in state:', customPatterns.length, '| enabled indices:', [...enabledCustomPatterns])
                 for (let i = 0; i < customPatterns.length; i++) {
                   if (!enabledCustomPatterns.has(i)) continue
                   const cp = customPatterns[i]
                   if (!cp) continue
-                  let re: RegExp
-                  try {
-                    re = new RegExp(cp.pattern, 'i')
-                  } catch (err) {
-                    console.warn('[PixelCloak] Custom pattern invalid regex:', cp.pattern, err)
-                    continue
-                  }
                   console.log(`[PixelCloak] Testing pattern "${cp.name}" (${cp.pattern}) against ${detectionBlocks.length} blocks`)
-                  let matchCount = 0
-                  for (const block of detectionBlocks) {
-                    if (re.test(block.text)) {
-                      matchCount++
-                      console.log(`[PixelCloak]   ✓ Match: "${block.text}" → rect:`, block.rect)
-                      addRedaction({ x: block.rect.x, y: block.rect.y, width: block.rect.width, height: block.rect.height, source: 'auto' })
-                    }
+                  const matchedIndices = await runCustomPatternInWorker(cp.pattern, detectionBlocks)
+                  for (const idx of matchedIndices) {
+                    const block = detectionBlocks[idx]
+                    if (!block) continue
+                    console.log(`[PixelCloak]   ✓ Match: "${block.text}" → rect:`, block.rect)
+                    addRedaction({ x: block.rect.x, y: block.rect.y, width: block.rect.width, height: block.rect.height, source: 'auto' })
                   }
-                  if (matchCount === 0) console.log(`[PixelCloak]   ✗ No matches for "${cp.name}"`)
+                  if (matchedIndices.length === 0) console.log(`[PixelCloak]   ✗ No matches for "${cp.name}"`)
                 }
               })
             }}
