@@ -35,6 +35,7 @@ function GearIcon() {
 export function Popup() {
   const [usage, setUsage] = useState<UsageInfo | null>(null)
   const [shortcut, setShortcut] = useState<string | null>(null)
+  const [fileAccessAllowed, setFileAccessAllowed] = useState<boolean | null>(null)
 
   useEffect(() => {
     function loadUsage() {
@@ -71,6 +72,9 @@ export function Popup() {
       const cmd = commands.find((c) => c.name === 'pixelcloak-shortcut')
       setShortcut(cmd?.shortcut ?? null)
     })
+    if (__BROWSER__ !== 'firefox') {
+      chrome.extension.isAllowedFileSchemeAccess((allowed) => setFileAccessAllowed(allowed))
+    }
 
     return () => chrome.storage.onChanged.removeListener(handleStorageChange)
   }, [])
@@ -93,6 +97,7 @@ export function Popup() {
             transition-all duration-150 hover:scale-[1.02] active:scale-[0.98]"
           onClick={() => {
             chrome.runtime.sendMessage({ type: 'CAPTURE_VISIBLE_TAB' })
+            window.close()
           }}
         >
           <CameraIcon />
@@ -141,12 +146,43 @@ export function Popup() {
         ) : (
           <p className="text-center text-xs text-gray-500 dark:text-slate-500">
             No shortcut set —{' '}
+            {__BROWSER__ === 'firefox' ? (
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
+                onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/faq#change-shortcut-firefox' })}
+              >
+                see how to configure
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
+                onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+              >
+                configure one
+              </button>
+            )}
+          </p>
+        )}
+
+        {__BROWSER__ !== 'firefox' && fileAccessAllowed === false && (
+          <p className="text-center text-xs text-amber-600 dark:text-amber-400">
+            ⚠ Local files blocked —{' '}
             <button
               type="button"
-              className="underline underline-offset-2 hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
-              onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+              className="underline underline-offset-2 hover:text-amber-800 dark:hover:text-amber-200 transition-colors"
+              onClick={() => chrome.tabs.create({ url: 'chrome://extensions' })}
             >
-              configure one
+              enable
+            </button>
+            {' '}or{' '}
+            <button
+              type="button"
+              className="underline underline-offset-2 hover:text-amber-800 dark:hover:text-amber-200 transition-colors"
+              onClick={() => chrome.tabs.create({ url: 'https://pixelcloak.app/faq#local-file-access' })}
+            >
+              learn how
             </button>
           </p>
         )}

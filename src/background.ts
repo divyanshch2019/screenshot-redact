@@ -1,3 +1,4 @@
+import './lib/browser-compat'
 import { ensureDeviceId, verifyOnStartup } from './core/premiumGate'
 
 const DEBUG = false

@@ -356,6 +356,16 @@ export default function Home() {
               </AnimateIn>
             ))}
           </div>
+          <AnimateIn delay={400}>
+            <div className="mt-10">
+              <Link
+                href="/faq"
+                className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2"
+              >
+                More questions → Visit the full FAQ
+              </Link>
+            </div>
+          </AnimateIn>
         </Container>
       </section>
 

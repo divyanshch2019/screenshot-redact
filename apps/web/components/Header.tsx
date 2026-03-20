@@ -83,6 +83,12 @@ export default function Header() {
             >
               Pricing
             </Link>
+            <Link
+              href="/faq"
+              className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+            >
+              FAQ
+            </Link>
             <a
               href={STORE_URLS[browser]}
               target="_blank"
