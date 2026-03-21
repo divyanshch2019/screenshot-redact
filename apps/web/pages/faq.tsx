@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { ChevronDown, Shield, Chrome, Globe, HelpCircle, CreditCard, Wrench } from 'lucide-react'
+import { ChevronDown, Shield, MonitorDown, Globe, HelpCircle, CreditCard, Wrench } from 'lucide-react'
 import Container from '../components/Container'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
@@ -226,7 +226,7 @@ const SECTIONS: FAQSection[] = [
   {
     id: 'chromium',
     label: 'Chrome & Edge',
-    icon: <Chrome size={16} />,
+    icon: <MonitorDown size={16} />,
     items: [
       {
         id: 'install-chrome',
@@ -493,9 +493,13 @@ const SECTIONS: FAQSection[] = [
 
 // ─── Accordion item ───────────────────────────────────────────────────────────
 
-function FAQAccordion({ item, defaultOpen = false }: { item: FAQItem; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen)
+function FAQAccordion({ item, defaultOpen = false, forceOpen = false }: { item: FAQItem; defaultOpen?: boolean; forceOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen || forceOpen)
   const contentRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (forceOpen) setOpen(true)
+  }, [forceOpen])
 
   return (
     <div
@@ -540,6 +544,7 @@ function FAQAccordion({ item, defaultOpen = false }: { item: FAQItem; defaultOpe
 
 export default function FAQ() {
   const [activeSection, setActiveSection] = useState('general')
+  const [openItemId, setOpenItemId] = useState<string | null>(null)
 
   // Highlight active section in sidebar on scroll
   useEffect(() => {
@@ -560,14 +565,15 @@ export default function FAQ() {
     return () => observer.disconnect()
   }, [])
 
-  // Open the anchor item if URL has a hash
+  // Open and scroll to the anchor item if URL has a hash
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const id = window.location.hash.slice(1)
-      const el = document.getElementById(id)
-      if (el) {
-        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200)
-      }
+      setOpenItemId(id)
+      setTimeout(() => {
+        const el = document.getElementById(id)
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }, 200)
     }
   }, [])
 
@@ -645,7 +651,7 @@ export default function FAQ() {
                   </div>
                   <div className="space-y-2">
                     {section.items.map((item, i) => (
-                      <FAQAccordion key={item.id} item={item} defaultOpen={i === 0 && section.id === 'general'} />
+                      <FAQAccordion key={item.id} item={item} defaultOpen={i === 0 && section.id === 'general'} forceOpen={openItemId === item.id} />
                     ))}
                   </div>
                 </div>
