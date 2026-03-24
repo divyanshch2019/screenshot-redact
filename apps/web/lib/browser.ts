@@ -4,7 +4,7 @@ export const STORE_URLS: Record<SupportedBrowser, string> = {
   chrome: 'https://chromewebstore.google.com/search/pixelcloak',
   edge: 'https://microsoftedge.microsoft.com/addons/detail/pixelcloak/hnhnekfoiehpfhmjmfialfhicmjbjbji',
   opera: 'https://addons.opera.com/en/search/?query=pixelcloak',
-  firefox: 'https://addons.mozilla.org/firefox/addon/pixelcloak/',
+  firefox: 'https://addons.mozilla.org/en-US/firefox/addon/pixelcloak-redact/',
   other: 'https://chromewebstore.google.com/search/pixelcloak',
 }
 
@@ -12,7 +12,7 @@ export const STORE_LABELS: Record<SupportedBrowser, string> = {
   chrome: 'Install on Chrome',
   edge: 'Install on Edge',
   opera: 'Install on Opera',
-  firefox: 'Coming soon on Firefox',
+  firefox: 'Install on Firefox',
   other: 'Install Extension',
 }
 

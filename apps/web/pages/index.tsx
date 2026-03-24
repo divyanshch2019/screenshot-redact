@@ -68,7 +68,7 @@ const FAQ = [
   },
   {
     q: 'Which browsers does PixelCloak support?',
-    a: 'PixelCloak works on Chrome and Edge (any Chromium-based browser). Firefox and other browsers are coming soon.',
+    a: 'PixelCloak works on Chrome, Edge (any Chromium-based browser), and Firefox. Other browsers are coming soon.',
   },
   {
     q: 'How many devices can I use one license on?',
@@ -85,7 +85,7 @@ const jsonLd = {
   '@type': 'SoftwareApplication',
   name: 'PixelCloak',
   applicationCategory: 'BrowserApplication',
-  operatingSystem: 'Chrome, Edge',
+  operatingSystem: 'Chrome, Edge, Firefox',
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -114,7 +114,7 @@ export default function Home() {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <SEO
         title="PixelCloak – Redact Screenshots Locally"
-        description="Automatically detect and redact emails, API keys, phone numbers, and sensitive data from screenshots. Privacy-first Chrome and Edge extension — all processing happens in your browser."
+        description="Automatically detect and redact emails, API keys, phone numbers, and sensitive data from screenshots. Privacy-first Chrome, Edge, and Firefox extension — all processing happens in your browser."
         canonical="/"
       />
       <script
