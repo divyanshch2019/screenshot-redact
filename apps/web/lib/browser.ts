@@ -1,11 +1,11 @@
 export type SupportedBrowser = 'chrome' | 'edge' | 'opera' | 'firefox' | 'other'
 
 export const STORE_URLS: Record<SupportedBrowser, string> = {
-  chrome: 'https://chromewebstore.google.com/search/pixelcloak',
+  chrome: 'https://chromewebstore.google.com/detail/pixelcloak/higgjhajecfcmdkejpcibicolddgfldi',
   edge: 'https://microsoftedge.microsoft.com/addons/detail/pixelcloak/hnhnekfoiehpfhmjmfialfhicmjbjbji',
   opera: 'https://addons.opera.com/en/search/?query=pixelcloak',
   firefox: 'https://addons.mozilla.org/en-US/firefox/addon/pixelcloak-redact/',
-  other: 'https://chromewebstore.google.com/search/pixelcloak',
+  other: 'https://chromewebstore.google.com/detail/pixelcloak/higgjhajecfcmdkejpcibicolddgfldi',
 }
 
 export const STORE_LABELS: Record<SupportedBrowser, string> = {
