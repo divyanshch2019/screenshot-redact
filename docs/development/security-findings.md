@@ -59,3 +59,9 @@ No explicit CSP meant extension pages had no declared restriction on script exec
 `src/core/usageLimiter/index.ts` stores the export counter in `chrome.storage.local`. Any user can reset it via Chrome DevTools. Accepted risk — free tier is a conversion funnel, not a hard paywall.
 
 **Option for v1.2.0:** Issue a signed daily token from the server on first use; extension validates locally without a per-export API call.
+
+---
+
+## Dependency audit
+
+`npm audit` reports 0 vulnerabilities for both the extension (root) and the web app (`apps/web`). The web app moved to Next.js 16 to pick up the patched `postcss` it bundles. Re-run `npm audit` in both directories before each release.
