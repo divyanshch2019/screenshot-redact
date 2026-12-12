@@ -87,3 +87,7 @@ Planned work is tracked in [issues](https://github.com/divyanshch2019/screenshot
 ## Reporting security issues
 
 Please open a private security advisory on GitHub (Security tab, then **Report a vulnerability**) instead of a public issue.
+
+## License
+
+Copyright (c) 2026 Divyansh Chaudhary. All rights reserved. The code is public for viewing only. Copying or reusing any part of it requires prior written permission. See [LICENSE](LICENSE).
