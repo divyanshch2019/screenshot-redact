@@ -44,3 +44,7 @@ netlify.toml.local
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Local AI assistant files
+.claude/
+claude.md
