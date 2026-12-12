@@ -80,6 +80,10 @@ docs/                  Architecture, API, deployment, and security notes
 - [Testing strategy](docs/development/testing-strategy.md)
 - [Security findings](docs/development/security-findings.md)
 
+## Contributing
+
+Issues and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
 ## Roadmap
 
 Planned work is tracked in [issues](https://github.com/divyanshch2019/screenshot-redact/issues), including match-level redaction boxes, shadow DOM and iframe support, and more detectors.
