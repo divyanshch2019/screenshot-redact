@@ -62,6 +62,19 @@ Output is written to `dist/chrome/`.
 
 ---
 
+## Run the tests and type checks
+
+```bash
+npm test            # run the unit tests once (Vitest)
+npm run test:watch  # re-run tests on change
+npm run typecheck   # TypeScript project build check
+```
+
+Unit tests live next to the code they cover, for example `src/core/detection/detection.test.ts`.
+`src/test/chromeStorageMock.ts` provides an in-memory `chrome.storage.local` for tests.
+
+---
+
 ## All available build commands
 
 | Command | Output | Purpose |
@@ -78,6 +91,7 @@ Output is written to `dist/chrome/`.
 | Tool | Version | Purpose |
 |---|---|---|
 | [Vite](https://vitejs.dev) | ^6.0.0 | Bundler and build tool |
+| [Vitest](https://vitest.dev) | ^5.1.2 | Unit tests |
 | [TypeScript](https://www.typescriptlang.org) | ^5.7.0 | Type-safe JavaScript |
 | [React](https://react.dev) | ^19.0.0 | UI components |
 | [webextension-polyfill](https://github.com/mozilla/webextension-polyfill) | ^0.12.0 | Firefox/Chrome API compatibility |
