@@ -90,4 +90,4 @@ Please open a private security advisory on GitHub (Security tab, then **Report a
 
 ## License
 
-Copyright (c) 2026 Divyansh Chaudhary. All rights reserved. The code is public for viewing only. Copying or reusing any part of it requires prior written permission. See [LICENSE](LICENSE).
+Copyright 2026 Divyansh Chaudhary. Released under the [PolyForm Strict License 1.0.0](LICENSE). You may view and use the software for noncommercial purposes, but you may not distribute it or make changes or new works based on it. For any other use, contact the author for written permission.
