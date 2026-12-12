@@ -41,3 +41,6 @@ netlify.toml.local
 
 # Local Netlify folder
 .netlify
+
+# TypeScript incremental build info
+*.tsbuildinfo
