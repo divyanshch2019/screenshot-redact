@@ -34,8 +34,8 @@ const PATTERNS: Partial<Record<DetectionType, RegExp[]>> = {
     /\+(?!1\b)[1-9][0-9]{1,2}[-.\s][0-9]{2,4}[-.\s][0-9]{3,4}(?:[-.\s][0-9]{2,4})?(?!\d)/,
   ],
   credit_card: [
-    // Visa (4xxx 16-digit), Mastercard (51-55 / 2221-2720), Amex (34/37 15-digit), Discover (6011/65)
-    /\b(?:4[0-9]{3}(?:[ -]?[0-9]{4}){3}|5[1-5][0-9]{2}(?:[ -]?[0-9]{4}){3}|2(?:2[2-9][1-9]|[3-6][0-9]{2}|7[01][0-9]|720)[0-9](?:[ -]?[0-9]{4}){3}|3[47][0-9]{2}(?:[ -]?[0-9]{4}){2}[ -]?[0-9]{3,4}|6(?:011|5[0-9]{2})(?:[ -]?[0-9]{4}){3})\b/,
+    // Visa (4xxx 16-digit), Mastercard (51-55 / 2221-2720), Amex (34/37 15-digit, grouped 4-6-5 or 4-4-4-3), Discover (6011/65)
+    /\b(?:4[0-9]{3}(?:[ -]?[0-9]{4}){3}|5[1-5][0-9]{2}(?:[ -]?[0-9]{4}){3}|2(?:2[2-9][1-9]|[3-6][0-9]{2}|7[01][0-9]|720)[0-9](?:[ -]?[0-9]{4}){3}|3[47][0-9]{2}(?:[ -]?[0-9]{6}[ -]?[0-9]{5}|(?:[ -]?[0-9]{4}){2}[ -]?[0-9]{3,4})|6(?:011|5[0-9]{2})(?:[ -]?[0-9]{4}){3})\b/,
   ],
   ssn: [
     /\b(?!000|666|9\d{2})\d{3}[- ]?(?!00)\d{2}[- ]?(?!0000)\d{4}\b/,
@@ -62,9 +62,33 @@ const PATTERNS: Partial<Record<DetectionType, RegExp[]>> = {
   ],
 }
 
-function matchesAny(text: string, patterns: RegExp[]): boolean {
+/** Luhn checksum - rejects digit sequences that cannot be real card numbers. */
+export function passesLuhn(digits: string): boolean {
+  if (!/^\d+$/.test(digits)) return false
+  let sum = 0
+  let shouldDouble = false
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = Number(digits[i])
+    if (shouldDouble) {
+      digit *= 2
+      if (digit > 9) digit -= 9
+    }
+    sum += digit
+    shouldDouble = !shouldDouble
+  }
+  return sum % 10 === 0
+}
+
+function matchesPattern(type: DetectionType, pattern: RegExp, text: string): boolean {
+  const match = pattern.exec(text)
+  if (!match) return false
+  if (type === 'credit_card') return passesLuhn(match[0].replace(/[ -]/g, ''))
+  return true
+}
+
+function matchesAny(type: DetectionType, text: string, patterns: RegExp[]): boolean {
   for (const p of patterns) {
-    try { if (p.test(text)) return true } catch { /* skip malformed */ }
+    try { if (matchesPattern(type, p, text)) return true } catch { /* skip malformed */ }
   }
   return false
 }
@@ -79,7 +103,7 @@ export function detectSensitiveBlocks(
   for (const block of domBlocks) {
     for (const type of types) {
       const patterns = PATTERNS[type]
-      if (patterns && matchesAny(block.text, patterns)) {
+      if (patterns && matchesAny(type, block.text, patterns)) {
         results.push({
           x: block.rect.x,
           y: block.rect.y,
