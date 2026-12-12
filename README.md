@@ -1,131 +1,89 @@
-# PixelCloak — Build Instructions
+# PixelCloak
 
-PixelCloak is a browser extension that captures, detects, and redacts sensitive information from screenshots locally. All processing happens in the browser — no data is uploaded to any server.
+Redact sensitive information from screenshots before you share them. PixelCloak is a browser extension for Chrome, Edge, and Firefox that captures the current tab, finds emails, phone numbers, card numbers, and other secrets on the page, and exports a flattened PNG with those areas blacked out or blurred.
 
----
+Everything happens in your browser. Screenshots are never uploaded, and the extension does not collect usage data. The only network calls are license activation and license checks for the optional premium plan.
 
-## Build environment requirements
+![PixelCloak demo](apps/web/public/demo.gif)
 
-| Requirement | Version |
-|---|---|
-| Operating system | macOS, Linux, or Windows |
-| Node.js | 20 or higher (tested on v25.8.1) |
-| npm | 10 or higher (tested on v11.11.0) |
+## Features
 
-### Install Node.js
+- **One-step capture.** Click the toolbar button or press `Alt+Shift+S` to capture the visible tab and open the editor.
+- **Automatic detection.** Reads the page text and boxes out sensitive values:
+  - email addresses
+  - phone numbers (US, Canada, and international)
+  - credit card numbers, validated with the Luhn check
+  - US Social Security numbers
+  - API keys and tokens (Stripe, AWS, GitHub, bearer tokens, and more)
+  - JSON Web Tokens
+- **Manual tools.** Draw your own redaction boxes, move and resize them, or crop the image.
+- **Two styles.** Solid blackout or blur with adjustable opacity.
+- **Custom patterns.** Add your own regular expressions. They run in a Web Worker with a 2 second timeout, so a bad pattern cannot freeze the editor.
+- **Flattened export.** The exported PNG contains the redacted pixels only, so nothing can be recovered by removing a layer.
 
-Download from [nodejs.org](https://nodejs.org) or use a version manager:
+## Free and premium
+
+The free plan covers email, phone, and card detection with 5 exports per day. Premium adds unlimited exports, SSN, API key, and JWT detection, and custom patterns. Licenses are verified against a small backend (Supabase edge functions in `supabase/`). A cached license keeps working offline for a 7 day grace period.
+
+## Getting started
+
+Requirements: Node.js 20 or newer and npm 10 or newer.
 
 ```bash
-# Using nvm (macOS / Linux)
-nvm install 20
-nvm use 20
-
-# Verify
-node --version
-npm --version
-```
-
----
-
-## Install dependencies
-
-```bash
+git clone https://github.com/divyanshch2019/screenshot-redact.git
+cd screenshot-redact
 npm install
+npm run build:chrome      # output in dist/chrome
 ```
 
----
+Load the extension:
 
-## Build the Firefox extension
+- **Chrome or Edge:** open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `dist/chrome`.
+- **Firefox:** run `npm run build:firefox`, open `about:debugging`, choose **Load Temporary Add-on**, and select `dist/firefox/manifest.json`.
 
-```bash
-npm run build:firefox
-```
+Copy `.env.example` to `.env` and set `VITE_API_BASE_URL` (production builds read `.env.production`) if you want to test license activation against your own Supabase project.
 
-Output is written to `dist/firefox/`.
+## Scripts
 
-### Create the submission zip
+| Command | Purpose |
+|---|---|
+| `npm run build:chrome` | Production build for Chrome and Edge |
+| `npm run build:firefox` | Production build for Firefox |
+| `npm run build:chrome:dev` | Development build using the dev environment |
+| `npm test` | Run the unit tests (Vitest) |
+| `npm run test:watch` | Re-run tests on change |
+| `npm run typecheck` | TypeScript check |
+| `npm run dev:web` | Run the marketing and account website |
 
-```bash
-cd dist/firefox && zip -r ../../pixelcloak-firefox-1.0.0.zip . && cd ../..
-```
-
----
-
-## Build the Chrome / Edge extension
-
-```bash
-npm run build:chrome
-```
-
-Output is written to `dist/chrome/`.
-
----
-
-## Run the tests and type checks
-
-```bash
-npm test            # run the unit tests once (Vitest)
-npm run test:watch  # re-run tests on change
-npm run typecheck   # TypeScript project build check
-```
-
-Unit tests live next to the code they cover, for example `src/core/detection/detection.test.ts`.
-`src/test/chromeStorageMock.ts` provides an in-memory `chrome.storage.local` for tests.
-
----
-
-## All available build commands
-
-| Command | Output | Purpose |
-|---|---|---|
-| `npm run build:firefox` | `dist/firefox/` | Firefox production build |
-| `npm run build:chrome` | `dist/chrome/` | Chrome / Edge production build |
-| `npm run build:firefox:dev` | `dist/firefox/` | Firefox development build (dev Supabase) |
-| `npm run build:chrome:dev` | `dist/chrome/` | Chrome development build (dev Supabase) |
-
----
-
-## Technology stack
-
-| Tool | Version | Purpose |
-|---|---|---|
-| [Vite](https://vitejs.dev) | ^6.0.0 | Bundler and build tool |
-| [Vitest](https://vitest.dev) | ^5.1.2 | Unit tests |
-| [TypeScript](https://www.typescriptlang.org) | ^5.7.0 | Type-safe JavaScript |
-| [React](https://react.dev) | ^19.0.0 | UI components |
-| [webextension-polyfill](https://github.com/mozilla/webextension-polyfill) | ^0.12.0 | Firefox/Chrome API compatibility |
-
----
-
-## Source structure
+## Project structure
 
 ```
 src/
-  background.ts          # Service worker / background script
-  popup/                 # Extension popup UI
-  editor/                # Redaction editor UI
-  settings/              # Settings page UI
+  background.ts        Service worker: capture, text extraction, editor hand-off
+  popup/ editor/ settings/   Extension UI (React)
   core/
-    detection/           # Sensitive data detection (regex-based)
-    redaction/           # Canvas redaction rendering
-    premiumGate/         # License verification
-    usageLimiter/        # Daily export limit
-  utils/
-    regexWorker.ts       # Web Worker for safe custom regex execution
-  lib/
-    browser-compat.ts    # Firefox/Chrome API shim
-
-public/
-  manifest.chrome.json   # Chrome / Edge MV3 manifest
-  manifest.firefox.json  # Firefox MV2 manifest
-  icons/                 # Extension icons
+    detection/         Pattern-based sensitive data detection
+    redaction/         Redaction state and canvas rendering
+    premiumGate/       License activation and verification
+    usageLimiter/      Daily export limit
+apps/web/              Next.js site: pricing, account, license pages
+packages/shared/       Types shared between the extension and the site
+supabase/              Edge functions and migrations for licensing
+docs/                  Architecture, API, deployment, and security notes
 ```
 
----
+## Documentation
 
-## Notes for Mozilla reviewers
+- [Build instructions](docs/development/build-instructions.md) (also used for Firefox add-on review)
+- [Architecture](docs/architecture/redactly-system-architecture.md)
+- [License API](docs/api/license-api-spec.md)
+- [Testing strategy](docs/development/testing-strategy.md)
+- [Security findings](docs/development/security-findings.md)
 
-- The `dist/firefox/assets/uiState-*.js` file contains compiled React framework code. The `innerHTML` assignments flagged by the linter are internal to React's rendering engine and are not direct uses of `innerHTML` with user-supplied data in the extension source code.
-- Custom regex patterns entered by the user are executed inside a Web Worker (`regexWorker.ts`) with a 2-second timeout to prevent UI hangs from malicious patterns.
-- The extension does not collect, transmit, or store any user data or screenshot content. All processing is local.
+## Roadmap
+
+Planned work is tracked in [issues](https://github.com/divyanshch2019/screenshot-redact/issues), including match-level redaction boxes, shadow DOM and iframe support, and more detectors.
+
+## Reporting security issues
+
+Please open a private security advisory on GitHub (Security tab, then **Report a vulnerability**) instead of a public issue.
