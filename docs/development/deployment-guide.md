@@ -11,8 +11,8 @@ with the correct environment variables for each target environment.
 |---|---|---|
 | **Frontend URL** | dev.pixelcloak.app | pixelcloak.app |
 | **Netlify site ID** | `accb5348-a53f-48a0-8367-dbbe13cb013b` | `21261401-13e4-463e-bcfb-44028d74d207` |
-| **Supabase project** | `piogbhhcpvqfybtbvdoi` | `uslwvsggmnmnpycrcjjx` |
-| **Supabase URL** | `https://piogbhhcpvqfybtbvdoi.supabase.co` | `https://uslwvsggmnmnpycrcjjx.supabase.co` |
+| **Supabase project** | `<dev-project-ref>` | `<prod-project-ref>` |
+| **Supabase URL** | `https://<dev-project-ref>.supabase.co` | `https://<prod-project-ref>.supabase.co` |
 | **DEV badge visible** | Yes (amber, top-left) | No |
 
 ---
@@ -49,8 +49,8 @@ Set these via the Netlify dashboard or `netlify env:set` for **each site separat
 | Variable | Dev site value | Prod site value |
 |---|---|---|
 | `NEXT_PUBLIC_APP_ENV` | `development` | `production` |
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://piogbhhcpvqfybtbvdoi.supabase.co` | `https://uslwvsggmnmnpycrcjjx.supabase.co` |
-| `NEXT_PUBLIC_API_BASE_URL` | `https://piogbhhcpvqfybtbvdoi.supabase.co` | `https://uslwvsggmnmnpycrcjjx.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<dev-project-ref>.supabase.co` | `https://<prod-project-ref>.supabase.co` |
+| `NEXT_PUBLIC_API_BASE_URL` | `https://<dev-project-ref>.supabase.co` | `https://<prod-project-ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_P1iBGLfm9Ga7wd8HwWdD3A_e1hKCTt-` | `sb_publishable_wGhLb9v55iVJ6mx0iXGq-Q_lM5UNu_4` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | dev JWT (see `.env.local`) | prod JWT (see `.env.local`) |
 
@@ -78,8 +78,8 @@ Vite loads environment files based on build mode:
 | `npm run build` | `production` | `.env`, **`.env.production`** (overrides `.env`) |
 | `npm run build:dev` | `development` | `.env`, `.env.development` |
 
-`.env` → dev Supabase (`piogbhhcpvqfybtbvdoi`)
-`.env.production` → prod Supabase (`uslwvsggmnmnpycrcjjx`)
+`.env` → dev Supabase (`<dev-project-ref>`)
+`.env.production` → prod Supabase (`<prod-project-ref>`)
 
 There is no manual key-swapping required. The correct URL is injected at build time.
 
@@ -113,7 +113,7 @@ After building, check `dist/background.js` (or any JS chunk) for the Supabase UR
 
 ```bash
 grep -o 'supabase\.co' dist/background.js
-# Should print: uslwvsggmnmnpycrcjjx.supabase.co for prod builds
+# Should print: <prod-project-ref>.supabase.co for prod builds
 grep -o '[a-z]*\.supabase\.co' dist/background.js
 ```
 
@@ -295,8 +295,8 @@ Deploy to both projects when functions change:
 
 ```bash
 # Dev
-supabase functions deploy --project-ref piogbhhcpvqfybtbvdoi
+supabase functions deploy --project-ref <dev-project-ref>
 
 # Prod
-supabase functions deploy --project-ref uslwvsggmnmnpycrcjjx
+supabase functions deploy --project-ref <prod-project-ref>
 ```

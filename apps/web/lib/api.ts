@@ -1,8 +1,8 @@
 // Centralised API base URL.
 // Set NEXT_PUBLIC_API_BASE_URL to the Supabase project URL.
 // Custom domains (api.pixelcloak.app) are deferred until launch (paid plan required).
-//   dev:  https://piogbhhcpvqfybtbvdoi.supabase.co
-//   prod: https://uslwvsggmnmnpycrcjjx.supabase.co
+//   dev:  https://<dev-project-ref>.supabase.co
+//   prod: https://<prod-project-ref>.supabase.co
 //
 // All edge function calls go through:  ${API_BASE_URL}/functions/v1/<function-name>
 

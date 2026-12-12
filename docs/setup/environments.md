@@ -10,9 +10,9 @@ PixelCloak uses two separate environments to ensure test traffic never pollutes 
 |-------------------|------------------------------------------|---------------------------------------|
 | Supabase project  | Separate project (e.g. `pixelcloak-dev`) | `pixelcloak-prod`                     |
 | Website URL       | `http://localhost:3000` or Netlify preview | `https://pixelcloak.app`            |
-| API base URL      | `https://piogbhhcpvqfybtbvdoi.supabase.co` | `https://uslwvsggmnmnpycrcjjx.supabase.co` |
+| API base URL      | `https://<dev-project-ref>.supabase.co` | `https://<prod-project-ref>.supabase.co` |
 | Stripe keys       | `sk_test_...` / `pk_test_...`            | `sk_live_...` / `pk_live_...`         |
-| Stripe webhooks   | Stripe CLI listener or test endpoint     | `https://uslwvsggmnmnpycrcjjx.supabase.co/functions/v1/webhooks-payment` |
+| Stripe webhooks   | Stripe CLI listener or test endpoint     | `https://<prod-project-ref>.supabase.co/functions/v1/webhooks-payment` |
 | Resend            | Resend test mode or same API key         | Production API key, verified domain   |
 | LICENSE_ENCRYPTION_KEY | Separate dev key                    | Production key — never rotate lightly |
 
@@ -42,8 +42,8 @@ Set in `apps/web/.env.local` (dev) or Netlify environment settings (prod).
 
 ```
 # API base URL — Supabase project URL directly (custom domains deferred until launch)
-NEXT_PUBLIC_API_BASE_URL=https://piogbhhcpvqfybtbvdoi.supabase.co   # dev
-NEXT_PUBLIC_API_BASE_URL=https://uslwvsggmnmnpycrcjjx.supabase.co   # prod
+NEXT_PUBLIC_API_BASE_URL=https://<dev-project-ref>.supabase.co   # dev
+NEXT_PUBLIC_API_BASE_URL=https://<prod-project-ref>.supabase.co   # prod
 
 # Supabase Auth SDK — always the raw supabase.co project URL
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
@@ -104,7 +104,7 @@ Supabase custom domains require a paid plan upgrade.
 
 When ready to enable:
 1. Upgrade Supabase plan
-2. Add a CNAME in Cloudflare: `api.pixelcloak.app → uslwvsggmnmnpycrcjjx.supabase.co`
+2. Add a CNAME in Cloudflare: `api.pixelcloak.app → <prod-project-ref>.supabase.co`
 3. Configure custom domain in Supabase Dashboard → Project Settings → Custom Domains
 4. Update `NEXT_PUBLIC_API_BASE_URL` and `VITE_API_BASE_URL` in all environments to the new subdomain
 5. No other code changes required — all API calls go through those two env vars
@@ -138,7 +138,7 @@ Each site has its own environment variables configured in Netlify's UI.
 - Switch to Stripe live keys (`sk_live_...`, `pk_live_...`)
 - Register the webhook endpoint in Stripe Dashboard:
   ```
-  https://uslwvsggmnmnpycrcjjx.supabase.co/functions/v1/webhooks-payment
+  https://<prod-project-ref>.supabase.co/functions/v1/webhooks-payment
   ```
 - Copy the signing secret to the `STRIPE_WEBHOOK_SECRET` prod secret
 
@@ -210,7 +210,7 @@ The preview URL (`pixelcloak-dev.netlify.app`) updates immediately.
 After deploying, if edge functions changed, also run:
 
 ```bash
-supabase functions deploy --no-verify-jwt --project-ref piogbhhcpvqfybtbvdoi
+supabase functions deploy --no-verify-jwt --project-ref <dev-project-ref>
 ```
 
 ---
@@ -228,7 +228,7 @@ netlify deploy --build --prod
 After deploying, if edge functions changed, also run:
 
 ```bash
-supabase functions deploy --no-verify-jwt --project-ref uslwvsggmnmnpycrcjjx
+supabase functions deploy --no-verify-jwt --project-ref <prod-project-ref>
 ```
 
 ---

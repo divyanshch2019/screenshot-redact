@@ -1,8 +1,8 @@
 // Premium Gate — license activation and validation
 // API URL: set VITE_API_BASE_URL to the Supabase project URL in .env.
 // Custom domains deferred until launch.
-//   dev:  https://piogbhhcpvqfybtbvdoi.supabase.co
-//   prod: https://uslwvsggmnmnpycrcjjx.supabase.co
+//   dev:  https://<dev-project-ref>.supabase.co
+//   prod: https://<prod-project-ref>.supabase.co
 const API_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
 const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 const VERIFY_INTERVAL_MS = 24 * 60 * 60 * 1000 // 24 hours

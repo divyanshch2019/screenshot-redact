@@ -348,7 +348,7 @@ After 1 week, check:
 The 25% launch discount is already live (`STRIPE_COUPON_ID` set in prod Supabase).
 Turn it off after 2–3 weeks via:
 ```bash
-supabase secrets set STRIPE_COUPON_ID="" --project-ref uslwvsggmnmnpycrcjjx
+supabase secrets set STRIPE_COUPON_ID="" --project-ref <prod-project-ref>
 ```
 And disable the banner in Netlify:
 ```bash
